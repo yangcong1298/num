@@ -1,0 +1,3368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人财务分析系统</title>
+    
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+
+    <!-- 使用对中国大陆友好的 BootCDN 链接 -->
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.bootcdn.net/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" onload="window.ChartLoaded = true;"></script>
+    
+    <!-- 使用 HTTPS 协议并添加 CDN 回退方案以确保 LeanCloud SDK 加载 -->
+    <script src="https://cdn.jsdelivr.net/npm/leancloud-storage@4.13.2/dist/av-min.js"></script>
+    <script>
+        if (typeof AV === 'undefined') {
+            document.write('<script src="https://unpkg.com/leancloud-storage@4.13.2/dist/av-min.js"><\/script>');
+        }
+    </script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; }
+        body { background: linear-gradient(135deg, #f5f7fa 0%, #e6e9ff 100%); color: #333; line-height: 1.6; padding: 10px; min-height: 100vh; overflow-x: hidden; }
+        .container { max-width: 100%; margin: 0 auto; }
+        header { background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); color: #fff; padding: 15px; border-radius: 15px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(106,17,203,.2); position: relative; overflow: hidden; }
+        header::before { content: ""; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, hsla(0,0%,100%,.1) 0, hsla(0,0%,100%,0) 70%); transform: rotate(30deg); }
+        .header-content { text-align: center; position: relative; z-index: 1; }
+        h1 { font-size: 24px; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .tab-container { display: flex; justify-content: center; margin-bottom: 5px; gap: 5px; flex-wrap: wrap; }
+        .tab-btn, .sub-tab-btn { padding: 10px 15px; background-color: hsla(0,0%,100%,.2); border: none; border-radius: 10px; color: #fff; font-weight: 600; cursor: pointer; transition: all .3s ease; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        .tab-btn { flex: 1; max-width: 130px; font-size: 14px; }
+        .tab-btn.active, .sub-tab-btn.active { background-color: #fff; color: #6a11cb; box-shadow: 0 4px 8px rgba(0,0,0,.1); }
+        
+        .btn-logout {
+            background-color: hsla(0, 80%, 90%, 0.3);
+            color: #fde8e8;
+        }
+        .btn-logout:hover {
+            background-color: hsla(0, 70%, 50%, 0.5);
+            color: #fff;
+        }
+
+        .sub-tab-container { display: flex; gap: 5px; margin-bottom: 15px; flex-wrap: wrap; }
+        .sub-tab-btn { background-color: #f1f5f9; color: #4a5568; padding: 8px 12px; }
+        .sub-tab-btn.active { background-color: #6a11cb; color: #fff; }
+        .card { background-color: #fff; border-radius: 15px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,.05); transition: transform .3s ease, box-shadow .3s ease; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+        .card-title { font-size: 18px; font-weight: 600; margin-bottom: 15px; display: flex; align-items: center; color: #2d3748; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; }
+        .card-title i { margin-right: 10px; color: #6a11cb; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 500; color: #4a5568; }
+        input, select, textarea { width: 100%; padding: 12px 15px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 16px; background-color: #f8fafc; transition: border-color .3s; autocomplete="off"; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #6a11cb; background-color: #fff; box-shadow: 0 0 0 3px rgba(106,17,203,.1); }
+        .btn { display: inline-block; padding: 12px; background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all .3s ease; margin-top: 10px; text-align: center; min-height: 44px; }
+        .btn-block { width: 100%; }
+        .btn:hover { background: linear-gradient(135deg, #5207b0 0%, #1a64e3 100%); box-shadow: 0 4px 12px rgba(106,17,203,.3); }
+        .btn-secondary { background: linear-gradient(135deg, #4b5563 0%, #6b7280 100%); }
+        .btn-secondary:hover { background: linear-gradient(135deg, #374151 0%, #4b5563 100%); }
+        .btn-info { background: linear-gradient(135deg, #3498db 0%, #2980b9 100%); }
+        .btn-info:hover { background: linear-gradient(135deg, #2980b9 0%, #1c587a 100%); }
+        .btn-danger { background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); }
+        .btn-danger:hover { background: linear-gradient(135deg, #c0392b 0%, #a53125 100%); }
+        .btn-sm { padding: 8px 12px; font-size: 14px; min-height: 44px; }
+        .table-responsive { overflow-x: auto; width: 100%; }
+        .table-responsive::after { content: ''; position: absolute; top: 0; right: 0; height: 100%; width: 20px; background: linear-gradient(to left, rgba(255,255,255,1), rgba(255,255,255,0)); pointer-events: none; z-index: 1; }
+        .table-fixed-header th.sticky-cell, .table-fixed-header td.sticky-cell { position: sticky; left: 0; background-color: #f8fafc; z-index: 2; }
+        .table-fixed-header thead th { position: sticky; top: 0; z-index: 3; background-color: #f8fafc; white-space: nowrap; }
+        .table-fixed-header th.sortable, .table-fixed-header th.sorted-asc, .table-fixed-header th.sorted-desc { cursor: pointer; }
+        .table-fixed-header th.sortable::after { content: ' \2195'; color: #ccc; }
+        .table-fixed-header th.sorted-asc::after { content: ' ▲'; color: #6a11cb; }
+        .table-fixed-header th.sorted-desc::after { content: ' ▼'; color: #6a11cb; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 8px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 14px; white-space: normal; word-break: break-word; overflow: visible; text-overflow: clip; }
+        th { font-weight: 600; color: #4a5568; background-color: #f8fafc; }
+        .account-name-cell { width: 15%; min-width: 100px; text-align: left; }
+        .account-name-cell.clickable { cursor: pointer; text-decoration: underline; color: #2575fc; }
+        .account-name-cell.clickable:hover { color: #6a11cb; }
+        .date-cell { background-color: #fffde7; width: 15%; min-width: 80px; }
+        .type-cell { width: 10%; min-width: 80px; }
+        .number-cell { text-align: right; white-space: nowrap; width: 10%; min-width: 80px; }
+        .limit-cell { color: #6a11cb; }
+        .available-cell { color: #38a169; }
+        .balance-cell { color: #e53e3e; }
+        .action-cell { text-align: center; width: 15%; min-width: 80px; }
+        .table-fixed-header tbody tr:nth-child(even) td { background-color: #f9f9f9; }
+        .table-fixed-header tbody tr:hover td { background-color: #f0f0f0; }
+        .hidden { display: none !important; }
+        .error { border-color: #e53e3e !important; }
+        .error-message { color: #e53e3e; font-size: 14px; margin-top: 5px; display: none; }
+        .no-data { text-align: center; padding: 20px; color: #718096; font-style: italic; }
+        .financial-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .financial-card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.05); transition: transform .3s ease; }
+        .financial-card:hover { transform: translateY(-3px); box-shadow: 0 4px 12px rgba(0,0,0,.1); }
+        .financial-card h3 { font-size: 16px; margin-bottom: 15px; color: #4a5568; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
+        .financial-value { font-size: 24px; font-weight: 700; margin-bottom: 5px; }
+        .filter-container { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+        .filter-group { flex: 1; min-width: 150px; }
+        .calendar-controls, .analysis-calendar-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 0 5px; flex-wrap: wrap; gap: 10px; }
+        .month-nav { display: flex; align-items: center; gap: 10px; }
+        .nav-btn { width: 40px; height: 40px; border-radius: 50%; background: #edf2f7; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; color: #4a5568; transition: all .2s; }
+        .nav-btn:hover { background: #e2e8f0; color: #6a11cb; }
+        .current-month, .analysis-calendar-month { font-weight: 600; font-size: 18px; color: #2d3748; }
+        .calendar-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-weight: 600; color: #718096; margin-bottom: 10px; font-size: 14px; }
+        .calendar-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+        .calendar-day, .snapshot-calendar-day { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; background-color: #f8fafc; padding: 5px; position: relative; font-size: 15px; transition: all .2s; cursor: pointer; }
+        .calendar-day:hover, .calendar-day.selected, .snapshot-calendar-day:hover { background-color: #edf2f7; cursor: pointer; }
+        .calendar-day.today, .snapshot-calendar-day.today { font-weight: 700; color: #6a11cb; background-color: #e0e7ff; }
+        .calendar-day.event-day { color: #fff; position: relative; overflow: hidden; background: #6577e0; box-shadow: 0 4px 6px rgba(101,119,224,.2); }
+        .calendar-day.other-month, .snapshot-calendar-day.other-month { color: #a0aec0; cursor: not-allowed; pointer-events: none; opacity: 0.5; }
+        .calendar-day.selected, .snapshot-calendar-day.selected { background-color: #6a11cb; color: #fff; }
+        .event-dot { position: absolute; bottom: 5px; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; }
+        .bill-dot { background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%); color: #b91c1c; left: 5px; }
+        .due-dot { background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%); color: #1e40af; right: 5px; }
+        .snapshot-calendar-day.has-snapshot { background-color: #e0e7ff; font-weight: 600; }
+        .comparison-controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .snapshot-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .snapshot-card { background: #fff; border-radius: 10px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+        .chart-container { height: 500px; min-height: 400px; margin-top: 20px; }
+        @media (min-width: 768px) { .container { max-width: 1200px; } .card-row { display: flex; gap: 15px; } .financial-summary, .card-row { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); } .card-details { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 767px) { .financial-summary, .card-row { grid-template-columns: 1fr; } .card-details { grid-template-columns: 1fr; } .filter-container { flex-direction: column; } .comparison-controls { flex-direction: column; } .comparison-chart-container { height: 300px; } .chart-container { height: 300px; } th, td { font-size: 11px; padding: 6px 4px; } .btn-sm { min-height: 44px; padding: 8px 12px; font-size: 14px; } .action-cell { min-width: 60px; } }
+        .summary-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-top: 15px; }
+        .summary-item { background: linear-gradient(to bottom right, #f8fafc, #e2e8f0); border-radius: 10px; padding: 15px; text-align: center; transition: transform .3s ease; }
+        .summary-item:hover { transform: scale(1.03); }
+        .summary-value { font-size: 22px; font-weight: 700; margin: 5px 0; color: #6a11cb; }
+        .summary-label { font-size: 13px; color: #4a5568; }
+        .daily-events-card { margin-top: 20px; }
+        .daily-event-item { padding: 12px; margin-bottom: 8px; border-radius: 8px; background: #f8f9fa; border-left: 4px solid #6a11cb; }
+        .daily-event-item.overdue { border-left-color: #e53e3e; }
+        .daily-event-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+        .daily-event-total { background: #e6f7ff; padding: 10px; border-radius: 8px; margin-top: 10px; font-weight: 600; text-align: center; }
+        .due-type-selector { display: flex; margin-bottom: 10px; gap: 10px; }
+        .due-type-option { flex: 1; text-align: center; padding: 10px; border-radius: 8px; background-color: #f8fafc; cursor: pointer; border: 1px solid #e2e8f0; transition: all .2s; }
+        .due-type-option.active { background-color: #e0e7ff; border-color: #6a11cb; color: #6a11cb; font-weight: 600; }
+        .due-type-input { display: none; }
+        .due-type-input.active { display: block; }
+        .card-available { font-weight: 700; color: #6a11cb; }
+        .card-billed { font-weight: 700; color: #e53e3e; }
+        .event-indicator { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 5px; }
+        .bill-event { background: #ff6b6b; }
+        .due-event { background: #4d96ff; }
+        .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80%; max-width: 400px; padding: 15px 20px; border-radius: 8px; color: #fff; background: #4caf50; box-shadow: 0 4px 12px rgba(0,0,0,.15); z-index: 2001; opacity: 0; transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out; display: flex; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+        .toast.show { opacity: 1; pointer-events: auto; }
+        .toast.error { background: #f44336; }
+        .toast i { margin-right: 10px; font-size: 20px; }
+        .fee-section { background-color: #f8f9fa; padding: 15px; border-radius: 10px; margin-top: 15px; border-left: 3px solid #38a169; }
+        .fee-type-selector { display: flex; gap: 10px; margin-bottom: 10px; }
+        .fee-type-option { flex: 1; text-align: center; padding: 8px; border-radius: 8px; background-color: #f1f5f9; cursor: pointer; border: 1px solid #e2e8f0; }
+        .fee-type-option.active { background-color: #e0e7ff; border-color: #6a11cb; color: #6a11cb; font-weight: 600; }
+        .fee-input-group { display: none; }
+        .fee-input-group.active { display: flex; gap: 10px; align-items: center; }
+        .fee-input-group .form-group { flex: 1; margin-bottom: 0; }
+        .estimated-bill { color: #d69e2e; font-weight: 700; }
+        .backup-section { background: #f8fafc; border-radius: 10px; padding: 15px; margin-top: 15px; }
+        .backup-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .backup-actions button { flex: 1; }
+        .comparison-chart-container { height: 500px; min-height: 400px; margin-top: 20px; }
+        @media (max-width: 767px) { .comparison-chart-container { height: 300px; } }
+        .float-btn { position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); color: #fff; border: none; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(106,17,203,.3); z-index: 999; transition: all .3s ease; }
+        .float-btn:hover { background: linear-gradient(135deg, #5207b0 0%, #1a64e3 100%); box-shadow: 0 6px 20px rgba(106,17,203,.5); }
+        @media (max-width: 767px) { .float-btn { width: 50px; height: 50px; font-size: 20px; } }
+        .modal { display: none; position: fixed; z-index: 1001; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4); }
+        .modal-content { background-color: #fefefe; margin: 5% auto; padding: 20px; border: 1px solid #888; width: 90%; max-width: 600px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.2); position: relative; animation: fadeIn 0.3s; }
+        @media (max-width: 767px) { .modal-content { width: 95%; margin: 10% auto; } }
+        .modal-close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .modal-close:hover, .modal-close:focus { color: black; text-decoration: none; cursor: pointer; }
+        .modal-tab-container { display: flex; justify-content: center; margin-bottom: 15px; gap: 5px; }
+        .modal-tab-btn { padding: 10px 15px; background-color: #f1f5f9; border: none; border-radius: 10px; color: #4a5568; font-weight: 600; cursor: pointer; transition: all .3s ease; }
+        .modal-tab-btn.active { background-color: #6a11cb; color: #fff; }
+        .modal-tab-content { display: none; }
+        .modal-tab-content.active { display: block; }
+        .card-details-info { background-color: #f0f7ff; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 14px; border-left: 3px solid #2575fc; }
+        .card-details-info p { margin: 5px 0; }
+        .card-details-info strong { color: #6a11cb; }
+        #account-transactions-details.card { border-top: 4px solid #6a11cb; margin-top: 20px; }
+        .transaction-details-title { font-size: 1.1em; font-weight: bold; margin-bottom: 15px; color: #6a11cb; }
+        .transaction-table th, .transaction-table td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
+        .transaction-table th { background-color: #f8fafc; font-weight: 600; }
+        .transaction-table { table-layout: fixed; }
+        .transaction-amount-cell { text-align: right !important; font-weight: 600; }
+        .transaction-amount-cell.income { color: #38a169; }
+        .transaction-amount-cell.expense { color: #e53e3e; }
+        .import-success { background-color: #e6f7ff; padding: 12px; border-radius: 8px; margin-top: 15px; border-left: 4px solid #38a169; display: flex; align-items: center; gap: 10px; }
+        .import-success i { color: #38a169; font-size: 20px; }
+        .comparison-snapshot-item { background: #fff; border-radius: 10px; padding: 15px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.05); }
+        .comparison-snapshot-header { display: flex; justify-content: space-between; align-items: center; }
+        .comparison-snapshot-name { font-weight: 600; }
+        .comparison-snapshot-date { font-size: 14px; color: #718096; margin-bottom: 10px; }
+        .comparison-snapshot-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .comparison-snapshot-metric { font-size: 14px; }
+        .comparison-snapshot-value { font-weight: 600; color: #6a11cb; }
+        .comparison-metric-btn { padding: 10px; background-color: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 5px; cursor: pointer; transition: all .3s; }
+        .comparison-metric-btn.active { background-color: #6a11cb; color: #fff; border-color: #6a11cb; }
+        .financial-snapshot-info { margin-top: 15px; padding: 10px; background: #e0e7ff; color: #4338ca; border-radius: 8px; text-align: center; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        #financial-tab .table-fixed-header th, #financial-tab .table-fixed-header td { padding: 8px 6px; font-size: 13px; }
+        #financial-tab .table-fixed-header .btn-sm { padding: 4px 8px; font-size: 12px; min-height: 30px; }
+        .daily-event-actions { text-align: right; margin-top: 8px; display: flex; gap: 5px; justify-content: flex-end; }
+        .daily-event-actions .btn-sm { padding: 4px 8px !important; font-size: 12px !important; min-height: 28px !important; margin-top: 0; }
+        .account-type-tag { font-size: 10px; font-weight: 600; padding: 2px 5px; border-radius: 5px; margin-left: 6px; vertical-align: middle; display: inline-block; }
+        .account-type-tag.type-creditcard { background-color: #f1e7ff; color: #6a11cb; }
+        .account-type-tag.type-savings { background-color: #e6f7ff; color: #2575fc; }
+        .inquiry-details-subline { font-size: 12px; color: #718096; margin-top: 5px; padding-left: 22px; }
+        .inquiry-details-subline i { margin-right: 4px; }
+
+        @media (max-width: 767px) {
+            #financial-tab .table-fixed-header th, #financial-tab .table-fixed-header td { padding: 5px 3px; font-size: 11px; }
+            #financial-tab .table-fixed-header .btn-sm { padding: 3px 6px; font-size: 10px; min-height: 24px; gap: 2px; }
+        }
+        
+        .auth-container {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(245, 247, 250, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        .auth-form {
+            background: #fff;
+            padding: 30px 40px;
+            border-radius: 15px;
+            box-shadow: 0 8px 30px rgba(0,0,0,.1);
+            width: 90%;
+            max-width: 400px;
+            animation: fadeIn 0.4s ease-out;
+        }
+        .auth-form h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #2d3748;
+        }
+        .auth-form .form-group {
+            margin-bottom: 20px;
+        }
+        .auth-form input {
+            padding: 14px;
+        }
+        .auth-form .btn {
+            margin-top: 15px;
+        }
+        .auth-switch {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        .auth-switch a {
+            color: #6a11cb;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .auth-switch a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 480px) {
+            h1 { font-size: 20px; }
+        }
+    </style>
+</head>
+
+<body>
+    
+    <div id="auth-container" class="auth-container hidden">
+        <div class="auth-form">
+            <div id="login-form">
+                <h2>登录</h2>
+                <div class="form-group">
+                    <label for="auth-username">用户名</label>
+                    <input type="text" id="auth-username" autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="auth-password">密码</label>
+                    <input type="password" id="auth-password" autocomplete="current-password">
+                </div>
+                <button id="login-btn" class="btn btn-block">登录</button>
+                <div class="auth-switch">
+                    没有账户？ <a id="show-register-form">立即注册</a>
+                </div>
+            </div>
+            <div id="register-form" class="hidden">
+                <h2>注册</h2>
+                <div class="form-group">
+                    <label for="register-username">用户名</label>
+                    <input type="text" id="register-username" autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="register-password">密码</label>
+                    <input type="password" id="register-password" autocomplete="new-password">
+                </div>
+                <button id="register-btn" class="btn btn-block">注册</button>
+                <div class="auth-switch">
+                    已有账户？ <a id="show-login-form">立即登录</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="main-content" class="container hidden">
+        <header>
+            <div class="header-content">
+                <h1><i class="fas fa-chart-line"></i> 个人财务分析系统</h1>
+                <div class="tab-container">
+                    <button class="tab-btn active" data-tab="financial"><i class="fas fa-wallet"></i> 财务账户</button>
+                    <button class="tab-btn" data-tab="inquiry"><i class="fas fa-search-dollar"></i> 交易查询</button>
+                    <button class="tab-btn" data-tab="creditcard"><i class="fas fa-credit-card"></i> 信用卡管理</button>
+                    <button class="tab-btn" data-tab="analysis"><i class="fas fa-chart-pie"></i> 财务分析</button>
+                    <button class="tab-btn" data-tab="comparison"><i class="fas fa-exchange-alt"></i> 历史对比</button>
+                    <button class="tab-btn" data-tab="data"><i class="fas fa-database"></i> 数据管理</button>
+                    <button id="logout-btn" class="tab-btn btn-logout hidden"><i class="fas fa-sign-out-alt"></i> <span id="user-info-name"></span></button>
+                </div>
+            </div>
+        </header>
+
+        <button id="add-transaction-float-btn" class="float-btn"><i class="fas fa-plus"></i></button>
+
+        <div id="transaction-modal" class="modal">
+            <div class="modal-content">
+                <span id="modal-close-btn" class="modal-close">&times;</span>
+                <h2 id="modal-title" style="text-align: center; margin-bottom: 15px;">新增交易</h2>
+                <div class="modal-tab-container">
+                    <button class="modal-tab-btn active" data-modal-tab="expense">支出</button>
+                    <button class="modal-tab-btn" data-modal-tab="income">收入</button>
+                    <button class="modal-tab-btn" data-modal-tab="transfer">转账</button>
+                </div>
+                <div id="expense-modal-tab" class="modal-tab-content active">
+                    <div class="form-group">
+                        <label for="expense-account">支出账户</label>
+                        <select id="expense-account"></select>
+                    </div>
+                    <div id="credit-card-expense-fields" class="hidden">
+                         <div class="card-details-info">
+                            <p>可用额度: <strong id="expense-card-available"></strong></p>
+                            <p>当天交易免息期: <strong id="expense-card-grace-period"></strong></p>
+                         </div>
+                         <div class="fee-section">
+                            <label>手续费类型</label>
+                            <div class="fee-type-selector">
+                                <div class="fee-type-option active" data-fee-type="rate" data-target="expense">比例(‰)</div>
+                                <div class="fee-type-option" data-fee-type="fixed" data-target="expense">固定金额</div>
+                            </div>
+                            <div id="expense-fee-rate-group" class="fee-input-group active">
+                                <div class="form-group">
+                                    <label for="expense-fee-rate">费率(‰)</label>
+                                    <input type="number" id="expense-fee-rate" placeholder="输入费率(‰)" step="0.1" value="0">
+                                </div>
+                            </div>
+                             <div id="expense-fee-fixed-group" class="fee-input-group">
+                                <div class="form-group">
+                                    <label for="expense-fee-fixed-amount">固定费用(元)</label>
+                                    <input type="number" id="expense-fee-fixed-amount" value="0" step="0.01">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="expense-fee-amount">手续费总计</label>
+                                <input type="text" id="expense-fee-amount" readonly autocomplete="off">
+                            </div>
+                         </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="expense-amount">金额 (本金)</label>
+                        <input type="number" id="expense-amount" min="0.01" step="0.01" placeholder="输入本金金额">
+                    </div>
+                    <div class="form-group">
+                        <label for="expense-date">日期</label>
+                        <input type="date" id="expense-date">
+                    </div>
+                    <div class="form-group">
+                        <label for="expense-category">类别 (选填)</label>
+                        <input type="text" id="expense-category" list="expense-categories-list" placeholder="例如：餐饮美食">
+                        <datalist id="expense-categories-list"></datalist>
+                    </div>
+                    <div class="form-group">
+                        <label for="expense-notes">备注</label>
+                        <input type="text" id="expense-notes" placeholder="添加备注">
+                    </div>
+                    <button id="add-expense-btn" class="btn btn-block">保存支出</button>
+                </div>
+                <div id="income-modal-tab" class="modal-tab-content">
+                    <div class="form-group">
+                        <label for="income-account">收入账户</label>
+                        <select id="income-account"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="income-amount">金额</label>
+                        <input type="number" id="income-amount" min="0.01" step="0.01" placeholder="输入金额">
+                    </div>
+                    <div class="form-group">
+                        <label for="income-date">日期</label>
+                        <input type="date" id="income-date">
+                    </div>
+                    <div class="form-group">
+                        <label for="income-notes">备注</label>
+                        <input type="text" id="income-notes" placeholder="添加备注">
+                    </div>
+                    <button id="add-income-btn" class="btn btn-block">保存收入</button>
+                </div>
+                <div id="transfer-modal-tab" class="modal-tab-content">
+                    <div class="form-group">
+                        <label for="transfer-from-account">转出账户</label>
+                        <select id="transfer-from-account"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="transfer-to-account">转入账户</label>
+                        <select id="transfer-to-account"></select>
+                    </div>
+                    <div id="credit-card-transfer-fields" class="hidden">
+                         <div class="card-details-info">
+                            <p>可用额度: <strong id="transfer-card-available"></strong></p>
+                            <p>当天交易免息期: <strong id="transfer-card-grace-period"></strong></p>
+                         </div>
+                         <div class="fee-section">
+                             <label>手续费类型</label>
+                            <div class="fee-type-selector">
+                                <div class="fee-type-option active" data-fee-type="rate" data-target="transfer">比例(‰)</div>
+                                <div class="fee-type-option" data-fee-type="fixed" data-target="transfer">固定金额</div>
+                            </div>
+                            <div id="transfer-fee-rate-group" class="fee-input-group active">
+                                <div class="form-group">
+                                    <label for="transfer-fee-rate">费率(‰)</label>
+                                    <input type="number" id="transfer-fee-rate" placeholder="输入费率(‰)" step="0.1" value="0">
+                                </div>
+                            </div>
+                             <div id="transfer-fee-fixed-group" class="fee-input-group">
+                                <div class="form-group">
+                                    <label for="transfer-fee-fixed-amount">固定费用(元)</label>
+                                    <input type="number" id="transfer-fee-fixed-amount" value="0" step="0.01">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="transfer-fee-amount">手续费总计</label>
+                                <input type="text" id="transfer-fee-amount" readonly autocomplete="off">
+                            </div>
+                         </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="transfer-amount">转账金额(本金)</label>
+                        <input type="number" id="transfer-amount" min="0.01" step="0.01" placeholder="输入金额">
+                    </div>
+                    <div class="form-group">
+                        <label for="transfer-date">日期</label>
+                        <input type="date" id="transfer-date">
+                    </div>
+                    <div class="form-group">
+                        <label for="transfer-notes">备注</label>
+                        <input type="text" id="transfer-notes" placeholder="添加备注">
+                    </div>
+                    <button id="add-transfer-btn" class="btn btn-block">保存转账</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="financial-tab" class="tab-content">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-plus-circle"></i> 添加账户</div>
+                <div class="form-group">
+                    <label for="account-type">账户类型</label>
+                    <select id="account-type" autocomplete="off">
+                        <option value="creditcard">信用卡</option>
+                        <option value="loan">贷款</option>
+                        <option value="installment">现金分期</option>
+                        <option value="savings">储蓄卡</option>
+                        <option value="cash">现金</option>
+                        <option value="goods">货值</option>
+                        <option value="fixed">固定资产</option>
+                        <option value="receivable">应收账款</option>
+                        <option value="prepaid">储值卡余额</option>
+                        <option value="private">个人借贷</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="account-name">账户名称</label>
+                    <input type="text" id="account-name" placeholder="例如：招商银行信用卡" autocomplete="off">
+                </div>
+                <div id="dynamic-fields"></div>
+                <div class="form-group">
+                    <label for="account-notes">备注 (选填)</label>
+                    <textarea id="account-notes" autocomplete="off" placeholder="添加备注信息"></textarea>
+                </div>
+                <button id="add-account-btn" class="btn btn-block"><i class="fas fa-plus"></i> 添加账户</button>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-list"></i> 账户列表</div>
+                <div class="filter-container">
+                    <div class="form-group filter-group">
+                        <label for="filter-account-type">筛选账户类型</label>
+                        <select id="filter-account-type" autocomplete="off">
+                            <option value="">所有类型</option>
+                            <option value="creditcard" selected>信用卡</option>
+                            <option value="savings">储蓄卡</option>
+                            <option value="private">个人借贷</option>
+                            <option value="loan">贷款</option>
+                            <option value="installment">现金分期</option>
+                            <option value="goods">货值</option>
+                            <option value="cash">现金</option>
+                            <option value="fixed">固定资产</option>
+                            <option value="receivable">应收账款</option>
+                            <option value="prepaid">储值卡余额</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-fixed-header">
+                        <thead>
+                            <tr>
+                                <th data-sort="name" class="sortable sticky-cell account-name-cell">账户名称</th>
+                                <th data-sort="type" class="sortable type-cell">类型</th>
+                                <th data-sort="limit" class="sortable number-cell">额度/总额</th>
+                                <th data-sort="available" class="sortable number-cell">可用额度</th>
+                                <th data-sort="balance" class="sortable number-cell">欠款/余额</th>
+                                <th class="action-cell">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="accounts-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+             <div id="account-transactions-details" class="card hidden">
+                <h3 class="transaction-details-title" id="transaction-details-title">交易明细</h3>
+                <div class="filter-container">
+                    <div class="form-group filter-group">
+                        <label for="details-filter-type">筛选类型</label>
+                        <select id="details-filter-type">
+                            <option value="">所有</option>
+                            <option value="income">收入</option>
+                            <option value="expense">支出</option>
+                            <option value="transfer">转账</option>
+                            <option value="repayment">还款</option>
+                        </select>
+                    </div>
+                    <div class="form-group filter-group">
+                         <label for="details-search">搜索</label>
+                        <input type="text" id="details-search" placeholder="搜索备注...">
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="transaction-table" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th>日期</th>
+                                <th>类型</th>
+                                <th class="transaction-amount-cell">金额</th>
+                                <th>对方账户</th>
+                                <th>类别</th>
+                                <th>备注</th>
+                                <th class="action-cell">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="account-transactions-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div id="inquiry-tab" class="tab-content hidden">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-calendar-alt"></i> 交易日历</div>
+                <div class="calendar-controls">
+                    <div class="month-nav">
+                        <button class="nav-btn" id="inquiry-prev-month"><i class="fas fa-chevron-left"></i></button>
+                        <div class="current-month" id="inquiry-current-month"></div>
+                        <button class="nav-btn" id="inquiry-next-month"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                    <button class="btn" id="inquiry-today-btn" style="max-width:120px;padding:8px">今天</button>
+                </div>
+                <div class="calendar-weekdays">
+                    <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+                </div>
+                <div class="calendar-days" id="inquiry-calendar-days"></div>
+                <div style="margin-top:20px;padding:10px;background:#f1f8ff;border-radius:10px">
+                    <h3 style="font-size:16px;margin-bottom:10px"><i class="fas fa-info-circle"></i> 日历图例</h3>
+                    <div style="display:flex;gap:15px;font-size:13px;flex-wrap:wrap">
+                        <div><span class="event-indicator" style="background-color: #6577e0; vertical-align: middle;"></span> 有交易记录</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card daily-events-card" id="inquiry-daily-transactions-card">
+                <div class="card-title"><i class="fas fa-list-alt"></i> <span id="inquiry-selected-date"></span> 交易明细</div>
+                <div class="filter-container">
+                    <div class="form-group filter-group">
+                        <label for="inquiry-filter-type">筛选交易类型</label>
+                        <select id="inquiry-filter-type">
+                            <option value="">所有类型</option>
+                            <option value="income">收入/还款</option>
+                            <option value="expense">支出</option>
+                            <option value="transfer">转账</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="inquiry-daily-transactions"></div>
+                 <div class="daily-event-total">
+                    当日总收入: <span id="inquiry-total-income" style="color: #38a169; font-weight: bold;">0</span> | 
+                    当日总支出: <span id="inquiry-total-expense" style="color: #e53e3e; font-weight: bold;">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="creditcard-tab" class="tab-content hidden">
+            <div class="sub-tab-container">
+                <button class="sub-tab-btn active" data-subtab="calendar"><i class="fas fa-calendar-alt"></i> 还款日历</button>
+                <button class="sub-tab-btn" data-subtab="summary"><i class="fas fa-file-invoice-dollar"></i> 账单摘要</button>
+            </div>
+            <div id="calendar-subtab" class="sub-tab-content">
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-calendar-check"></i> 还款日历</div>
+                    <div class="calendar-controls">
+                        <div class="month-nav">
+                            <button class="nav-btn" id="prev-month"><i class="fas fa-chevron-left"></i></button>
+                            <div class="current-month" id="current-month"></div>
+                            <button class="nav-btn" id="next-month"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                        <button class="btn" id="today-btn" style="max-width:120px;padding:8px">今天</button>
+                    </div>
+                    <div class="calendar-weekdays">
+                        <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+                    </div>
+                    <div class="calendar-days" id="calendar-days"></div>
+                    <div style="margin-top:20px;padding:10px;background:#f1f8ff;border-radius:10px">
+                        <h3 style="font-size:16px;margin-bottom:10px"><i class="fas fa-info-circle"></i> 日历图例</h3>
+                        <div style="display:flex;gap:15px;font-size:13px;flex-wrap:wrap">
+                            <div><div class="event-indicator bill-event"></div> 账单日</div>
+                            <div><div class="event-indicator due-event"></div> 还款日</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card daily-events-card" id="daily-events-card">
+                    <div class="card-title"><i class="fas fa-calendar-day"></i> <span id="selected-date"></span></div>
+                    <div id="daily-events"></div>
+                    <div class="daily-event-total">出账总额: <span id="today-total-billed">0</span> | 应还总额: <span id="today-total-due">0</span></div>
+                </div>
+            </div>
+            <div id="summary-subtab" class="sub-tab-content hidden">
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-file-invoice-dollar"></i> 账单概览</div>
+                    <div class="summary-container" id="summary-container"></div>
+                </div>
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-list-ul"></i> 信用卡账单详情</div>
+                    <div class="table-responsive">
+                        <table class="table-fixed-header">
+                            <thead>
+                                <tr>
+                                    <th data-sort="name" class="sortable sticky-cell">信用卡名称</th>
+                                    <th data-sort="limit" class="sortable number-cell">固定额度</th>
+                                    <th data-sort="tempLimit" class="sortable number-cell">临时额度</th>
+                                    <th data-sort="available" class="sortable number-cell">可用额度</th>
+                                    <th data-sort="gracePeriod" class="sortable number-cell">当天免息期</th>
+                                    <th data-sort="billed" class="sortable number-cell">账单金额</th>
+                                    <th data-sort="nextPayment" class="sortable number-cell">预估下期账单</th>
+                                    <th data-sort="billDay" class="sortable date-cell number-cell">账单日</th>
+                                    <th data-sort="dueDay" class="sortable date-cell number-cell">还款日</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bills-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="analysis-tab" class="tab-content hidden">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-filter"></i> 分析选项</div>
+                <div class="analysis-calendar-controls">
+                    <div class="month-nav">
+                        <button class="nav-btn" id="analysis-prev-month"><i class="fas fa-chevron-left"></i></button>
+                        <div class="analysis-calendar-month" id="analysis-current-month"></div>
+                        <button class="nav-btn" id="analysis-next-month"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                    <button class="btn" id="analysis-today-btn" style="max-width:120px;padding:8px">今天</button>
+                </div>
+                <div class="calendar-weekdays">
+                    <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+                </div>
+                <div class="calendar-days" id="analysis-calendar"></div>
+                <div class="analysis-snapshot-list" id="analysis-snapshot-list"></div>
+                <div id="financial-snapshot-info" class="financial-snapshot-info hidden">正在显示快照: <span id="snapshot-name-display"></span></div>
+            </div>
+            <div class="financial-summary">
+                <div class="financial-card">
+                    <h3><i class="fas fa-piggy-bank"></i> 总资产</h3>
+                    <div class="financial-value" id="total-assets">0</div>
+                    <div class="summary-label">所有资产账户总额</div>
+                </div>
+                <div class="financial-card">
+                    <h3><i class="fas fa-money-bill-wave"></i> 总负债</h3>
+                    <div class="financial-value" id="total-liabilities">0</div>
+                    <div class="summary-label">信用卡+贷款+分期+借款</div>
+                </div>
+                <div class="financial-card">
+                    <h3><i class="fas fa-chart-line"></i> 净资产</h3>
+                    <div class="financial-value" id="net-worth">0</div>
+                    <div class="summary-label">总资产 - 总负债</div>
+                </div>
+                <div class="financial-card">
+                    <h3><i class="fas fa-wallet"></i> 可用资金</h3>
+                    <div class="financial-value" id="available-funds">0</div>
+                    <div class="summary-label">信用卡可用+贷款可用+储蓄卡余额+现金</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-chart-pie"></i> 资产分析</div>
+                <div class="chart-container"><canvas id="assets-chart"></canvas></div>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-chart-pie"></i> 债务分析</div>
+                <div class="chart-container"><canvas id="debt-chart"></canvas></div>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-chart-pie"></i> 可用资金分析</div>
+                <div class="chart-container"><canvas id="available-funds-chart"></canvas></div>
+            </div>
+        </div>
+
+        <div id="comparison-tab" class="tab-content hidden">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-camera"></i> 创建快照</div>
+                <div class="form-group">
+                    <label for="snapshot-name">快照名称</label>
+                    <input type="text" id="snapshot-name" placeholder="例如：2023年12月财务状况" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="snapshot-datetime">快照时间</label>
+                    <input type="datetime-local" id="snapshot-datetime" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="snapshot-notes">快照备注</label>
+                    <textarea id="snapshot-notes" autocomplete="off" placeholder="添加快照备注信息"></textarea>
+                </div>
+                <button id="create-snapshot-btn" class="btn btn-block"><i class="fas fa-camera"></i> 创建快照</button>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-history"></i> 历史快照</div>
+                <div class="calendar-controls">
+                    <div class="month-nav">
+                        <button class="nav-btn" id="snapshot-prev-month"><i class="fas fa-chevron-left"></i></button>
+                        <div class="current-month" id="snapshot-current-month"></div>
+                        <button class="nav-btn" id="snapshot-next-month"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                    <button class="btn" id="snapshot-today-btn" style="max-width:120px;padding:8px">今天</button>
+                </div>
+                <div class="calendar-weekdays">
+                    <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+                </div>
+                <div class="calendar-days" id="snapshot-calendar"></div>
+                <div class="snapshot-list" id="snapshot-list"></div>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="fas fa-chart-line"></i> 对比分析</div>
+                <div class="comparison-snapshot-list" id="comparison-snapshot-list"></div>
+                <div class="comparison-metrics-grid" id="comparison-metrics-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 20px 0;"></div>
+                <div class="comparison-controls">
+                    <div class="form-group filter-group">
+                        <label for="compare-type">图表类型</label>
+                        <select id="compare-type" autocomplete="off">
+                            <option value="bar">柱状图</option>
+                            <option value="line">折线图</option>
+                        </select>
+                    </div>
+                    <button id="update-comparison-btn" class="btn"><i class="fas fa-sync"></i> 更新对比</button>
+                    <button id="clear-comparison-btn" class="btn btn-danger"><i class="fas fa-trash"></i> 清除选择</button>
+                </div>
+                <div class="comparison-chart-container">
+                    <canvas id="comparison-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div id="data-tab" class="tab-content hidden">
+             <div class="card">
+                <div class="card-title"><i class="fas fa-database"></i> 数据管理</div>
+                <div class="backup-section">
+                    <h3><i class="fas fa-file-export"></i> 导出数据</h3>
+                    <p class="info-text">导出所有财务数据用于备份或迁移</p>
+                    <div class="backup-actions">
+                        <button id="export-all-data-btn" class="btn"><i class="fas fa-download"></i> 导出所有数据(CSV)</button>
+                        <button id="export-json-btn" class="btn"><i class="fas fa-download"></i> 导出所有数据(JSON)</button>
+                    </div>
+                </div>
+                <div class="backup-section">
+                    <h3><i class="fas fa-file-import"></i> 导入数据</h3>
+                    <p class="info-text">导入财务数据文件 (支持JSON格式)</p>
+                    <div class="form-group">
+                        <label for="import-all-data">选择数据文件</label>
+                        <input type="file" id="import-all-data" accept=".json" autocomplete="off">
+                    </div>
+                    <button id="import-all-data-btn" class="btn"><i class="fas fa-upload"></i> 导入所有数据</button>
+                    <div id="import-result" class="import-success hidden"><i class="fas fa-check-circle"></i><div class="import-message">导入成功</div></div>
+                </div>
+                <div class="backup-section">
+                    <h3><i class="fas fa-key"></i> 账户安全</h3>
+                    <p class="info-text">修改您的登录密码。</p>
+                    <div class="form-group">
+                        <label for="old-password">当前密码</label>
+                        <input type="password" id="old-password" autocomplete="current-password">
+                    </div>
+                    <div class="form-group">
+                        <label for="new-password">新密码</label>
+                        <input type="password" id="new-password" autocomplete="new-password">
+                    </div>
+                    <button id="change-password-btn" class="btn btn-secondary"><i class="fas fa-save"></i> 更新密码</button>
+                </div>
+                <div class="backup-section">
+                    <h3><i class="fas fa-trash-alt"></i> 清除所有数据</h3>
+                    <p class="info-text">永久删除所有财务数据</p>
+                    <button id="reset-all-data-btn" class="btn btn-danger"><i class="fas fa-trash"></i> 清除所有数据</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    <div class="toast" id="toast"><i class="fas fa-check-circle"></i> 操作成功</div>
+
+
+<script>
+    function debounce(func, wait) {
+        let timeout;
+        return function(...args) {
+            const context = this;
+            clearTimeout(timeout);
+            timeout = setTimeout(() => func.apply(context, args), wait);
+        };
+    }
+
+    const FinanceApp = {
+        data: { transactions: [], accounts: [], snapshots: [], timestamp: null },
+        uiState: {
+            currentAccountDetailsId: null,
+            accountsSort: { column: 'name', direction: 'asc' },
+            billsSort: { column: 'name', direction: 'asc' }
+        },
+        creditCardState: { currentMonth: new Date().getMonth(), currentYear: new Date().getFullYear() },
+        inquiryState: { currentMonth: new Date().getMonth(), currentYear: new Date().getFullYear(), selectedDate: null },
+        comparisonState: { selectedSnapshots: [], selectedMetrics: [], currentMonth: new Date().getMonth(), currentYear: new Date().getFullYear() },
+        analysisState: { currentMonth: new Date().getMonth(), currentYear: new Date().getFullYear(), selectedDate: null, selectedSnapshotId: null },
+        
+        cloud: {
+            appId: "lWSkGE5FBCXqrxgHsCLKN1Ra-gzGzoHsz",
+            appKey: "EDq7tEYRY89eOeFtzOEUXTLL",
+            serverURL: "https://lwskge5f.lc-cn-n1-shared.com",
+            currentUser: null,
+            isLoggedIn: false, 
+            className: 'FinanceDataV2'
+        },
+        
+        syncState: {
+            offlineQueue: [],   
+            isSyncing: false,
+            isReconciling: false,
+            lastSyncedAt: null, 
+        },
+
+        init() {
+            this.setupEventListeners();
+            if (typeof AV === 'undefined') {
+                console.error("LeanCloud SDK (AV) 未加载。应用无法运行。");
+                alert("云服务SDK加载失败，请刷新页面重试。");
+                return;
+            }
+            AV.init({
+                appId: this.cloud.appId,
+                appKey: this.cloud.appKey,
+                serverURL: this.cloud.serverURL
+            });
+            
+            this.cloud.currentUser = AV.User.current();
+
+            if (this.cloud.currentUser) {
+                this.cloud.isLoggedIn = true;
+                this.updateAuthStateUI();
+                this.startAppAfterLogin();
+            } else {
+                this.cloud.isLoggedIn = false;
+                this.updateAuthStateUI();
+            }
+
+            window.addEventListener('online', () => {
+                if (this.cloud.isLoggedIn) {
+                    this.showToast('网络已恢复，正在同步...');
+                    this.reconcileWithCloud();
+                }
+            });
+            window.addEventListener('offline', () => {
+                if (this.cloud.isLoggedIn) {
+                    this.showToast('网络已断开，进入离线模式', true);
+                }
+            });
+            window.addEventListener('resize', debounce(() => {
+                if(this.cloud.isLoggedIn) {
+                    this.renderAccountsTable();
+                    this.renderBillsTable();
+                }
+            }, 300));
+        },
+
+        async startAppAfterLogin() {
+            this.loadFullDataFromLocal();
+            this.loadOfflineQueue();
+            this.renderUI();
+            this.setupCreditCardSystem();
+            this.initializeCharts();
+            await this.reconcileWithCloud();
+        },
+
+        async reconcileWithCloud() {
+            if (!this.cloud.currentUser || !navigator.onLine || this.syncState.isReconciling) {
+                return;
+            }
+            this.syncState.isReconciling = true;
+
+            try {
+                if (this.syncState.offlineQueue.length > 0) {
+                    await this.processSyncQueue();
+                }
+
+                const query = new AV.Query(this.cloud.className);
+                query.equalTo('owner', this.cloud.currentUser);
+                const cloudObject = await query.first();
+
+                if (cloudObject) {
+                    const cloudDate = new Date(cloudObject.updatedAt);
+                    const localDate = this.data.timestamp ? new Date(this.data.timestamp) : new Date(0);
+                    
+                    if (this.syncState.offlineQueue.length === 0 && cloudDate.getTime() > localDate.getTime() + 1000) {
+                        this.showToast('检测到来自其他设备的更新，正在同步...', false);
+                        this.updateLocalData(cloudObject);
+                        this.saveFullDataToLocal();
+                    } else if (this.syncState.offlineQueue.length === 0) {
+                        // this.showToast('数据已是最新', false); // Can be annoying, comment out
+                    }
+                } else {
+                    if ((this.getActiveAccounts().length > 0 || this.getActiveTransactions().length > 0) && this.syncState.offlineQueue.length === 0) {
+                        if (confirm("检测到您有本地数据，但云端为空。是否将本地数据上传到云端？")) {
+                            this.addToQueue('BULK_OVERWRITE', {
+                                accounts: this.data.accounts,
+                                transactions: this.data.transactions,
+                                snapshots: this.data.snapshots
+                            });
+                            this.showToast('本地数据已加入上传队列！');
+                        }
+                    }
+                }
+            } catch (e) {
+                console.error('与云端同步时出错：', e);
+                this.showToast('与云端同步失败', true);
+            } finally {
+                this.syncState.isReconciling = false;
+            }
+        },
+
+        async initializeCharts() {
+            try {
+                await this.waitForChartJS();
+                this.updateFinancialAnalysis(); 
+            } catch (error) {
+                console.error("后台图表库加载失败:", error);
+                this.showToast("图表库加载失败，分析图表将无法显示", true);
+            }
+        },
+
+        updateLocalData(leanCloudObject) {
+            this.data = {
+                accounts: leanCloudObject.get('accounts') || [],
+                transactions: leanCloudObject.get('transactions') || [],
+                snapshots: leanCloudObject.get('snapshots') || [],
+                timestamp: leanCloudObject.updatedAt
+            };
+            this.syncState.lastSyncedAt = new Date(leanCloudObject.updatedAt);
+            console.log("本地数据已通过云端数据刷新:", this.syncState.lastSyncedAt);
+            this.renderUI();
+        },
+
+        loadFullDataFromLocal() {
+            const savedData = localStorage.getItem('financeData_v2');
+            if (savedData) {
+                try {
+                    const parsedData = JSON.parse(savedData);
+                    this.data = {
+                        accounts: parsedData.accounts || [],
+                        transactions: parsedData.transactions || [],
+                        snapshots: parsedData.snapshots || [],
+                        timestamp: parsedData.timestamp || null
+                    };
+                } catch (e) {
+                    this.data = { transactions: [], accounts: [], snapshots: [], timestamp: null };
+                    console.error('本地数据解析错误：', e);
+                    this.showToast('本地数据解析失败，已重置为空白状态', true);
+                }
+            } else {
+                 this.data = { transactions: [], accounts: [], snapshots: [], timestamp: null };
+            }
+        },
+        
+        saveFullDataToLocal() {
+            try {
+                this.data.timestamp = new Date().toISOString();
+                localStorage.setItem('financeData_v2', JSON.stringify(this.data));
+            } catch (error) {
+                console.error('保存完整数据到本地存储失败:', error);
+                this.showToast('无法备份数据到本地', true);
+            }
+        },
+
+        loadOfflineQueue() {
+            const queueStr = localStorage.getItem('financeOfflineQueue');
+            if (queueStr) {
+                try {
+                    this.syncState.offlineQueue = JSON.parse(queueStr);
+                    if (this.syncState.offlineQueue.length > 0) {
+                        console.log(`加载了 ${this.syncState.offlineQueue.length} 个离线操作。`);
+                    }
+                } catch {
+                    this.syncState.offlineQueue = [];
+                }
+            }
+        },
+
+        saveOfflineQueue() {
+            localStorage.setItem('financeOfflineQueue', JSON.stringify(this.syncState.offlineQueue));
+        },
+
+        addToQueue(type, payload) {
+            const opLog = {
+                id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+                type,
+                payload
+            };
+            this.syncState.offlineQueue.push(opLog);
+            this.saveOfflineQueue();
+            console.log('操作已入队:', opLog);
+            this.processSyncQueue();
+        },
+
+        async processSyncQueue() {
+            if (this.syncState.isSyncing || !this.cloud.currentUser || this.syncState.offlineQueue.length === 0 || !navigator.onLine) {
+                return;
+            }
+            this.syncState.isSyncing = true;
+            this.showToast(`同步中... (剩余 ${this.syncState.offlineQueue.length} 项)`);
+
+            while (this.syncState.offlineQueue.length > 0) {
+                const opLog = this.syncState.offlineQueue[0];
+                try {
+                    const updatedCloudObjectJSON = await AV.Cloud.run('processOpLog', { opLog });
+                    
+                    const pseudoLeanObject = {
+                        get: (key) => updatedCloudObjectJSON[key],
+                        updatedAt: updatedCloudObjectJSON.updatedAt,
+                    };
+                    this.updateLocalData(pseudoLeanObject);
+                    this.saveFullDataToLocal();
+
+                    this.syncState.offlineQueue.shift();
+                    this.saveOfflineQueue();
+                    
+                    this.showToast(`同步中... (剩余 ${this.syncState.offlineQueue.length} 项)`);
+
+                } catch (error) {
+                    console.error('同步操作失败:', opLog.type, error);
+                    this.syncState.isSyncing = false;
+                    this.showToast(`同步失败: ${error.message}，已暂停，刷新后将重试`, true);
+                    return; 
+                }
+            }
+            this.syncState.isSyncing = false;
+            if (this.syncState.offlineQueue.length === 0) {
+                this.showToast('数据同步完成');
+            }
+        },
+
+        getFee(prefix) {
+            const feeType = document.querySelector(`.fee-type-option.active[data-target="${prefix}"]`)?.dataset.feeType;
+            if (!feeType) return 0;
+            
+            let fee = 0;
+            const amountInput = document.getElementById(`${prefix}-amount`);
+            const amount = amountInput ? (parseFloat(amountInput.value) || 0) : 0;
+
+            if (feeType === 'rate') {
+                const rateEl = document.getElementById(`${prefix}-fee-rate`);
+                const rate = rateEl ? (parseFloat(rateEl.value) || 0) : 0;
+                if (amount > 0 && rate > 0) {
+                    fee = this.roundToTwo((amount * rate) / 1000);
+                }
+            } else { // fixed
+                const fixedAmountEl = document.getElementById(`${prefix}-fee-fixed-amount`);
+                fee = fixedAmountEl ? (parseFloat(fixedAmountEl.value) || 0) : 0;
+            }
+            return fee;
+        },
+
+        addExpense() {
+            const accountId = document.getElementById('expense-account').value;
+            const amount = this.roundToTwo(parseFloat(document.getElementById('expense-amount').value));
+            const date = document.getElementById('expense-date').value;
+            const category = document.getElementById('expense-category').value.trim();
+            const notes = document.getElementById('expense-notes').value.trim();
+
+            if (!accountId || !amount || !date) { this.showToast('请填写必填项', true); return; }
+
+            const account = this.getActiveAccounts().find(a => a.id === accountId);
+            if (!account) { this.showToast('账户未找到', true); return; }
+
+            const transactionsToAdd = [];
+            const mainTxId = Date.now().toString();
+
+            const mainTx = {
+                id: mainTxId, type: 'expense', accountId, date, amount: -amount,
+                category: category || null, description: notes || '支出',
+            };
+            transactionsToAdd.push(mainTx);
+            
+            if (account.type === 'creditcard') {
+                const fee = this.getFee('expense');
+                if (fee > 0) {
+                    const feeTxId = (Date.now() + 1).toString();
+                    mainTx.relatedFeeTxId = feeTxId;
+                    
+                    const feeTx = {
+                        id: feeTxId, type: 'expense', accountId, date, amount: -fee,
+                        category: '金融手续', description: `支出手续费 (关联 #${mainTxId})`, relatedToTxId: mainTxId
+                    };
+                    transactionsToAdd.push(feeTx);
+                }
+            }
+            
+            this.addToQueue('ADD_TRANSACTIONS_BATCH', { transactions: transactionsToAdd });
+            this.showToast('支出已加入同步队列...');
+            this.closeModal();
+        },
+
+        addIncome() {
+            const accountId = document.getElementById('income-account').value;
+            const amount = this.roundToTwo(parseFloat(document.getElementById('income-amount').value));
+            const date = document.getElementById('income-date').value;
+            const notes = document.getElementById('income-notes').value.trim();
+
+            if (!accountId || !amount || !date) { this.showToast('请填写必填项', true); return; }
+            
+            const account = this.getActiveAccounts().find(a => a.id === accountId);
+            if (!account) { this.showToast('账户未找到', true); return; }
+
+            const transactionType = ['creditcard', 'loan', 'installment'].includes(account.type) ? 'repayment' : 'income';
+
+            const newTransaction = {
+                id: Date.now().toString(), type: transactionType,
+                accountId, date, amount, description: notes || (transactionType === 'repayment' ? '还款' : '收入')
+            };
+
+            this.addToQueue('ADD_TRANSACTIONS_BATCH', { transactions: [newTransaction] });
+            this.showToast('收入/还款已加入同步队列...');
+            this.closeModal();
+        },
+        
+        addTransfer() {
+            const fromId = document.getElementById('transfer-from-account').value;
+            const toId = document.getElementById('transfer-to-account').value;
+            const principalAmount = this.roundToTwo(parseFloat(document.getElementById('transfer-amount').value));
+            const date = document.getElementById('transfer-date').value;
+            const notes = document.getElementById('transfer-notes').value.trim();
+
+            if (!fromId || !toId || !principalAmount || !date) { this.showToast('请填写必填项', true); return; }
+            if (fromId === toId) { this.showToast('转出和转入账户不能相同', true); return; }
+
+            const fromAccount = this.getActiveAccounts().find(a => a.id === fromId);
+            if (!fromAccount) { this.showToast('转出账户未找到', true); return; }
+            
+            const transactionsToAdd = [];
+            const mainTxId = Date.now().toString();
+
+            const mainTx = {
+                id: mainTxId, type: 'transfer', fromAccountId: fromId, toAccountId: toId,
+                date, amount: principalAmount, description: notes || '转账'
+            };
+            transactionsToAdd.push(mainTx);
+
+            if (fromAccount.type === 'creditcard') {
+                const fee = this.getFee('transfer');
+                if (fee > 0) {
+                    const feeTxId = (Date.now() + 1).toString();
+                    mainTx.relatedFeeTxId = feeTxId;
+
+                    const feeTx = {
+                        id: feeTxId, type: 'expense', accountId: toId, 
+                        date, amount: -fee,
+                        category: '金融手续', description: `转账手续费 (关联 #${mainTxId})`, relatedToTxId: mainTxId
+                    };
+                    transactionsToAdd.push(feeTx);
+                }
+            }
+
+            this.addToQueue('ADD_TRANSACTIONS_BATCH', { transactions: transactionsToAdd });
+            this.showToast('转账已加入同步队列...');
+            this.closeModal();
+        },
+
+        addAccount() {
+            const type = document.getElementById('account-type').value;
+            const name = document.getElementById('account-name').value.trim();
+            if (!name) { this.showToast('账户名称不能为空', true); return; }
+
+            const accountData = { 
+                id: Date.now().toString(), 
+                type, name, 
+                notes: document.getElementById('account-notes').value.trim(), 
+                createdAt: new Date().toISOString() 
+            };
+            
+            if(type === 'creditcard') {
+                accountData.lastBilledMonth = null;
+            }
+
+            this.collectAccountData(accountData);
+            
+            this.addToQueue('ADD_ACCOUNT', { account: accountData });
+            this.showToast('添加账户请求已发送...');
+            
+            document.getElementById('account-name').value = '';
+            document.getElementById('account-notes').value = '';
+            document.getElementById('account-type').value = 'creditcard';
+            this.renderAccountFields();
+        },
+
+        updateAccount(id) {
+            const accountIndex = this.data.accounts.findIndex(acc => acc.id === id);
+            if (accountIndex === -1) return;
+            
+            const updatedAccount = { ...this.data.accounts[accountIndex] };
+            updatedAccount.name = document.getElementById('account-name').value.trim();
+            updatedAccount.notes = document.getElementById('account-notes').value.trim();
+            updatedAccount.updatedAt = new Date().toISOString();
+            
+            if(updatedAccount.type === 'creditcard' && !updatedAccount.hasOwnProperty('lastBilledMonth')) {
+                 updatedAccount.lastBilledMonth = null;
+            }
+
+            this.collectAccountData(updatedAccount);
+            
+            this.addToQueue('UPDATE_ACCOUNT', { accountId: id, updates: updatedAccount });
+            this.showToast('更新账户请求已发送...');
+
+            const btn = document.getElementById('add-account-btn');
+            btn.innerHTML = '<i class="fas fa-plus"></i> 添加账户';
+            delete btn.dataset.id;
+            document.getElementById('account-name').value = '';
+            document.getElementById('account-notes').value = '';
+            document.getElementById('account-type').value = 'creditcard';
+            this.renderAccountFields();
+        },
+
+        deleteAccount(id) {
+            if (confirm('确定要删除这个账户吗？相关交易记录也会被标记为删除！')) {
+                this.addToQueue('DELETE_ACCOUNT', { accountId: id });
+                this.showToast('删除账户请求已发送...');
+                document.getElementById('account-transactions-details').classList.add('hidden');
+                this.uiState.currentAccountDetailsId = null;
+            }
+        },
+        
+        deleteTransaction(id) {
+            if (!confirm('确定要删除这笔交易吗？此操作将在同步后回滚账户状态。')) return;
+
+            const txToDelete = this.data.transactions.find(t => t.id === id);
+            if (!txToDelete) return;
+
+            if (txToDelete.relatedToTxId) {
+                this.showToast('请删除主交易，关联的手续费将一并删除。', true);
+                return;
+            }
+            
+            const idsToRemove = [id];
+            if (txToDelete.relatedFeeTxId) {
+                idsToRemove.push(txToDelete.relatedFeeTxId);
+            }
+            
+            this.addToQueue('DELETE_TRANSACTION_BATCH', { transactionIds: idsToRemove });
+            this.showToast('删除交易请求已发送...');
+        },
+        
+        updateTransaction(editingId) {
+             if (!confirm('修改交易将先删除原记录再创建新记录，是否继续？')) {
+                this.closeModal();
+                return;
+             }
+
+            const txToUpdate = this.data.transactions.find(t => t.id === editingId);
+            if (!txToUpdate) return;
+            
+            const idsToDelete = [editingId];
+            if (txToUpdate.relatedFeeTxId) {
+                idsToDelete.push(txToUpdate.relatedFeeTxId);
+            }
+            this.addToQueue('DELETE_TRANSACTION_BATCH', { transactionIds: idsToDelete });
+
+            const activeTab = document.querySelector('.modal-tab-btn.active').dataset.modalTab;
+            if (activeTab === 'expense') this.addExpense();
+            else if (activeTab === 'income') this.addIncome();
+            else if (activeTab === 'transfer') this.addTransfer();
+            
+            this.showToast('更新交易请求已发送...');
+        },
+        
+        setupEventListeners() {
+            document.getElementById('login-btn')?.addEventListener('click', () => this.handleLogin());
+            document.getElementById('register-btn')?.addEventListener('click', () => this.handleRegister());
+            document.getElementById('logout-btn')?.addEventListener('click', () => this.handleLogout());
+            document.getElementById('show-register-form')?.addEventListener('click', () => {
+                document.getElementById('login-form').classList.add('hidden');
+                document.getElementById('register-form').classList.remove('hidden');
+            });
+            document.getElementById('show-login-form')?.addEventListener('click', () => {
+                document.getElementById('register-form').classList.add('hidden');
+                document.getElementById('login-form').classList.remove('hidden');
+            });
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', (e) => this.switchTab(btn.dataset.tab, e)));
+            document.querySelectorAll('.sub-tab-btn').forEach(btn => btn.addEventListener('click', () => this.switchSubTab(btn.dataset.subtab)));
+            document.querySelectorAll('.modal-tab-btn').forEach(btn => btn.addEventListener('click', () => this.switchModalTab(btn.dataset.modalTab)));
+            
+            document.getElementById('add-transaction-float-btn')?.addEventListener('click', () => this.openTransactionModal());
+
+            document.getElementById('modal-close-btn')?.addEventListener('click', () => this.closeModal());
+            window.addEventListener('click', (e) => { if (e.target == document.getElementById('transaction-modal')) this.closeModal(); });
+            document.getElementById('add-expense-btn')?.addEventListener('click', () => this.addOrUpdateExpense());
+            document.getElementById('add-income-btn')?.addEventListener('click', () => this.addOrUpdateIncome());
+            document.getElementById('add-transfer-btn')?.addEventListener('click', () => this.addOrUpdateTransfer());
+            
+            document.getElementById('expense-account')?.addEventListener('change', () => this.handleAccountChange('expense'));
+            document.getElementById('transfer-from-account')?.addEventListener('change', () => this.handleAccountChange('transfer'));
+
+            ['expense-amount', 'expense-fee-rate', 'expense-fee-fixed-amount'].forEach(id => {
+                const el = document.getElementById(id);
+                el?.addEventListener('input', () => this.calculateFee('expense'));
+                el?.addEventListener('change', () => this.calculateFee('expense'));
+            });
+            ['transfer-amount', 'transfer-fee-rate', 'transfer-fee-fixed-amount'].forEach(id => {
+                 const el = document.getElementById(id);
+                 el?.addEventListener('input', () => this.calculateFee('transfer'));
+                 el?.addEventListener('change', () => this.calculateFee('transfer'));
+            });
+
+            document.querySelectorAll('.fee-type-option').forEach(option => {
+                option.addEventListener('click', (e) => this.switchFeeType(e));
+            });
+
+            document.getElementById('account-type')?.addEventListener('change', () => this.renderAccountFields());
+            document.getElementById('add-account-btn')?.addEventListener('click', () => this.addOrUpdateAccount());
+            document.getElementById('filter-account-type')?.addEventListener('change', () => this.renderAccountsTable());
+            const accountsTable = document.querySelector('#financial-tab .table-fixed-header');
+            if (accountsTable) accountsTable.addEventListener('click', (e) => this.handleAccountsTableClick(e));
+            const billsTable = document.querySelector('#summary-subtab .table-fixed-header');
+            if (billsTable) billsTable.addEventListener('click', (e) => this.handleBillsTableClick(e));
+            document.getElementById('account-transactions-details')?.addEventListener('click', (e) => this.handleTransactionDetailsClick(e));
+            document.getElementById('details-filter-type')?.addEventListener('change', () => this.renderAccountTransactionsTable());
+            document.getElementById('details-search')?.addEventListener('input', debounce(() => this.renderAccountTransactionsTable(), 300));
+            document.getElementById('export-all-data-btn')?.addEventListener('click', () => this.exportAllData());
+            document.getElementById('export-json-btn')?.addEventListener('click', () => this.exportAllDataJSON());
+            document.getElementById('import-all-data-btn')?.addEventListener('click', () => document.getElementById('import-all-data').click());
+            document.getElementById('import-all-data')?.addEventListener('change', (e) => this.importAllData(e));
+            document.getElementById('reset-all-data-btn')?.addEventListener('click', () => this.resetData());
+            document.getElementById('change-password-btn')?.addEventListener('click', () => this.handleChangePassword());
+            document.getElementById('create-snapshot-btn')?.addEventListener('click', () => this.createSnapshot());
+            document.getElementById('update-comparison-btn')?.addEventListener('click', () => this.updateComparisonChart());
+            document.getElementById('clear-comparison-btn')?.addEventListener('click', () => this.clearComparison());
+            document.getElementById('snapshot-prev-month')?.addEventListener('click', debounce(this.navigateSnapshotMonth.bind(this, -1), 150));
+            document.getElementById('snapshot-next-month')?.addEventListener('click', debounce(this.navigateSnapshotMonth.bind(this, 1), 150));
+            document.getElementById('snapshot-today-btn')?.addEventListener('click', this.goToSnapshotToday.bind(this));
+            document.getElementById('analysis-prev-month')?.addEventListener('click', debounce(this.navigateAnalysisMonth.bind(this, -1), 150));
+            document.getElementById('analysis-next-month')?.addEventListener('click', debounce(this.navigateAnalysisMonth.bind(this, 1), 150));
+            document.getElementById('analysis-today-btn')?.addEventListener('click', this.goToAnalysisToday.bind(this));
+            document.getElementById('prev-month')?.addEventListener('click', debounce(this.navigateMonth.bind(this, -1), 150));
+            document.getElementById('next-month')?.addEventListener('click', debounce(this.navigateMonth.bind(this, 1), 150));
+            document.getElementById('today-btn')?.addEventListener('click', this.goToToday.bind(this));
+            document.getElementById('inquiry-prev-month')?.addEventListener('click', debounce(this.navigateInquiryMonth.bind(this, -1), 150));
+            document.getElementById('inquiry-next-month')?.addEventListener('click', debounce(this.navigateInquiryMonth.bind(this, 1), 150));
+            document.getElementById('inquiry-today-btn')?.addEventListener('click', this.goToInquiryToday.bind(this));
+            document.getElementById('inquiry-filter-type')?.addEventListener('change', () => this.refreshDailyTransactionsView());
+            document.getElementById('inquiry-daily-transactions-card')?.addEventListener('click', (e) => this.handleInquiryActions(e));
+        },
+        
+        async handleLogin() {
+            const username = document.getElementById('auth-username').value.trim();
+            const password = document.getElementById('auth-password').value.trim();
+            if (!username || !password) {
+                this.showToast('用户名和密码不能为空', true);
+                return;
+            }
+            try {
+                const user = await AV.User.logIn(username, password);
+                this.cloud.currentUser = user;
+                this.cloud.isLoggedIn = true;
+                this.showToast(`欢迎回来, ${user.getUsername()}`);
+                this.updateAuthStateUI();
+                await this.startAppAfterLogin();
+            } catch (error) {
+                this.showToast(`登录失败: ${error.message}`, true);
+            }
+        },
+
+        async handleRegister() {
+            const username = document.getElementById('register-username').value.trim();
+            const password = document.getElementById('register-password').value.trim();
+            if (!username || !password) {
+                this.showToast('用户名和密码不能为空', true);
+                return;
+            }
+            
+            try {
+                const user = new AV.User();
+                user.setUsername(username);
+                user.setPassword(password);
+                await user.signUp();
+                this.showToast('注册成功，请登录');
+                document.getElementById('register-form').classList.add('hidden');
+                document.getElementById('login-form').classList.remove('hidden');
+            } catch (error) {
+                this.showToast(`注册失败: ${error.message}`, true);
+            }
+        },
+
+        handleLogout() {
+            if (confirm('确定要退出登录吗？')) {
+                AV.User.logOut();
+                this.cloud.currentUser = null;
+                this.cloud.isLoggedIn = false;
+                
+                this.data = { transactions: [], accounts: [], snapshots: [] };
+                this.uiState = { currentAccountDetailsId: null, accountsSort: { column: 'name', direction: 'asc' }, billsSort: { column: 'name', direction: 'asc' } };
+                this.syncState = { offlineQueue: [], isSyncing: false, lastSyncedAt: null };
+                localStorage.removeItem('financeOfflineQueue');
+                localStorage.removeItem('financeData_v2');
+                
+                this.updateAuthStateUI();
+                this.showToast('您已成功退出');
+                window.location.reload();
+            }
+        },
+
+        async handleChangePassword() {
+            const oldPassword = document.getElementById('old-password').value;
+            const newPassword = document.getElementById('new-password').value;
+
+            if (!oldPassword || !newPassword) {
+                this.showToast('当前密码和新密码都不能为空', true);
+                return;
+            }
+
+            if (newPassword.length < 6) {
+                this.showToast('新密码长度不能少于6位', true);
+                return;
+            }
+
+            try {
+                const user = AV.User.current();
+                await user.updatePassword(oldPassword, newPassword);
+                
+                this.showToast('密码修改成功！');
+                document.getElementById('old-password').value = '';
+                document.getElementById('new-password').value = '';
+            } catch (error) {
+                console.error('密码修改失败:', error);
+                this.showToast(`密码修改失败: ${error.message}`, true);
+            }
+        },
+        
+        updateAuthStateUI() {
+            const authContainer = document.getElementById('auth-container');
+            const mainContent = document.getElementById('main-content');
+            const logoutBtn = document.getElementById('logout-btn');
+
+            if (this.cloud.isLoggedIn) {
+                authContainer.classList.add('hidden');
+                mainContent.classList.remove('hidden');
+                logoutBtn.classList.remove('hidden');
+                document.getElementById('user-info-name').textContent = this.cloud.currentUser.getUsername();
+            } else {
+                authContainer.classList.remove('hidden');
+                mainContent.classList.add('hidden');
+                logoutBtn.classList.add('hidden');
+            }
+        },
+        
+        switchTab(tabName, e) {
+            if (e) e.preventDefault();
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            const tabContent = document.getElementById(`${tabName}-tab`);
+            const tabButton = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+            if (tabContent) tabContent.classList.remove('hidden');
+            if (tabButton) tabButton.classList.add('active');
+            if (tabName === 'financial') {
+                this.renderAccountsTable();
+            } else if (tabName === 'inquiry') {
+                this.goToInquiryToday();
+            } else if (tabName === 'creditcard') {
+                this.switchSubTab('calendar');
+            } else if (tabName === 'analysis') {
+                this.goToAnalysisToday();
+                this.updateFinancialAnalysis();
+            } else if (tabName === 'comparison') {
+                this.goToSnapshotToday();
+                this.renderComparisonMetrics();
+                this.renderComparisonSnapshots();
+            }
+        },
+
+        formatDateToYYYYMMDD(date) {
+            const y = date.getFullYear();
+            const m = (date.getMonth() + 1).toString().padStart(2, '0');
+            const d = date.getDate().toString().padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        },
+
+        calculateFee(prefix) {
+            const fee = this.getFee(prefix);
+            const feeAmountEl = document.getElementById(`${prefix}-fee-amount`);
+            if (feeAmountEl) {
+                feeAmountEl.value = this.formatNumber(fee);
+            }
+        },
+
+        formatNumber(value) {
+            const num = parseFloat(value);
+            if (isNaN(num)) return '0.00';
+            return num.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+            });
+        },
+
+        roundToTwo(num) {
+            if (typeof num !== 'number' || isNaN(num)) return 0;
+            return Math.round(num * 100) / 100;
+        },
+
+        waitForChartJS() {
+            return new Promise((resolve, reject) => {
+                let attempts = 0;
+                const maxAttempts = 50;
+                const checkInterval = setInterval(() => {
+                    if (window.ChartLoaded) {
+                        clearInterval(checkInterval);
+                        resolve();
+                    } else if (attempts >= maxAttempts) {
+                        clearInterval(checkInterval);
+                        reject(new Error('Chart.js loading timed out'));
+                    }
+                    attempts++;
+                }, 100);
+            });
+        },
+
+        switchSubTab(subTabName) {
+            document.querySelectorAll('.sub-tab-content').forEach(content => content.classList.add('hidden'));
+            document.querySelectorAll('.sub-tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`${subTabName}-subtab`)?.classList.remove('hidden');
+            document.querySelector(`.sub-tab-btn[data-subtab="${subTabName}"]`)?.classList.add('active');
+            if (subTabName === 'calendar') {
+                this.updateCalendar();
+            } else if (subTabName === 'summary') {
+                this.updateSummary();
+            }
+        },
+
+        switchModalTab(modalTabName) {
+            document.querySelectorAll('.modal-tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.modal-tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`${modalTabName}-modal-tab`)?.classList.add('active');
+            document.querySelector(`.modal-tab-btn[data-modal-tab="${modalTabName}"]`)?.classList.add('active');
+            this.renderModalAccountOptions();
+            this.handleAccountChange('expense');
+            this.handleAccountChange('transfer');
+        },
+
+        openTransactionModal(editingId = null) {
+            this.resetTransactionModal();
+            const modalTitle = document.getElementById('modal-title');
+            document.getElementById('transaction-modal').style.display = 'block';
+
+            if (editingId) {
+                modalTitle.textContent = '修改交易';
+                this.editTransaction(editingId);
+            } else {
+                modalTitle.textContent = '新增交易';
+                const today = this.formatDateToYYYYMMDD(new Date());
+                ['expense-date', 'income-date', 'transfer-date'].forEach(id => document.getElementById(id).value = today);
+                this.populateExpenseCategoriesDatalist();
+                this.switchModalTab('expense');
+            }
+        },
+
+        closeModal() {
+            document.getElementById('transaction-modal').style.display = 'none';
+            this.resetTransactionModal();
+        },
+
+        renderModalAccountOptions() {
+            const selects = {
+                expense: document.getElementById('expense-account'),
+                income: document.getElementById('income-account'),
+                transferFrom: document.getElementById('transfer-from-account'),
+            };
+
+            const buildOptions = (selectEl, accountList) => {
+                if (!selectEl) return;
+                const currentVal = selectEl.value;
+                selectEl.innerHTML = '';
+                const groupedAccounts = this.groupAccountsByType(accountList);
+                for (const type in groupedAccounts) {
+                    if (groupedAccounts[type].length > 0) {
+                        const optgroup = document.createElement('optgroup');
+                        optgroup.label = this.getAccountTypeName(type);
+                        groupedAccounts[type].forEach(account => {
+                            const option = document.createElement('option');
+                            option.value = account.id;
+                            option.textContent = account.name;
+                            optgroup.appendChild(option);
+                        });
+                        selectEl.appendChild(optgroup);
+                    }
+                }
+                selectEl.value = currentVal;
+            };
+            
+            const activeAccounts = this.getActiveAccounts();
+            const expenseAndIncomeAccounts = activeAccounts.filter(a => ['savings', 'creditcard', 'cash', 'private', 'loan', 'installment'].includes(a.type));
+            const transferFromAccounts = activeAccounts.filter(a => ['savings', 'creditcard', 'cash', 'private'].includes(a.type));
+
+            buildOptions(selects.expense, expenseAndIncomeAccounts);
+            buildOptions(selects.income, expenseAndIncomeAccounts);
+            buildOptions(selects.transferFrom, transferFromAccounts);
+            this.updateTransferToAccountOptions();
+        },
+
+        groupAccountsByType(accounts) {
+            const grouped = {};
+            accounts.forEach(account => {
+                if (!grouped[account.type]) {
+                    grouped[account.type] = [];
+                }
+                grouped[account.type].push(account);
+            });
+            return grouped;
+        },
+
+        updateTransferToAccountOptions() {
+            const fromSelect = document.getElementById('transfer-from-account');
+            const toSelect = document.getElementById('transfer-to-account');
+            if (!fromSelect || !toSelect) return;
+            const fromAccountId = fromSelect.value;
+            const fromAccount = this.getActiveAccounts().find(a => a.id === fromAccountId);
+            const currentToValue = toSelect.value;
+            
+            let targetAccounts = [];
+            let priorityOrder = [];
+            const activeAccounts = this.getActiveAccounts();
+
+            if (fromAccount) {
+                switch(fromAccount.type) {
+                    case 'creditcard':
+                        targetAccounts = activeAccounts.filter(a => ['savings', 'private'].includes(a.type));
+                        priorityOrder = ['savings', 'private'];
+                        break;
+                    case 'savings':
+                        targetAccounts = activeAccounts.filter(a => a.id !== fromAccountId && ['creditcard', 'cash', 'private', 'loan', 'installment'].includes(a.type));
+                        priorityOrder = ['creditcard', 'loan', 'installment', 'cash', 'private'];
+                        break;
+                    case 'cash':
+                         targetAccounts = activeAccounts.filter(a => a.id !== fromAccountId && ['savings', 'private', 'fixed', 'goods'].includes(a.type));
+                         break;
+                    case 'private':
+                         targetAccounts = activeAccounts.filter(a => ['savings', 'cash'].includes(a.type));
+                         break;
+                    default:
+                         targetAccounts = activeAccounts.filter(a => a.id !== fromAccountId);
+                }
+            } else {
+                 targetAccounts = activeAccounts;
+            }
+            
+            const buildOptions = (selectEl, accountList, order) => {
+                selectEl.innerHTML = '';
+                const grouped = this.groupAccountsByType(accountList);
+                const sortedGroupKeys = Object.keys(grouped).sort((a, b) => {
+                    if (!order || order.length === 0) return a.localeCompare(b);
+                    const indexA = order.indexOf(a);
+                    const indexB = order.indexOf(b);
+                    if (indexA === -1 && indexB === -1) return a.localeCompare(b);
+                    if (indexA === -1) return 1;
+                    if (indexB === -1) return -1;
+                    return indexA - indexB;
+                });
+
+                for (const type of sortedGroupKeys) {
+                    if (grouped[type].length > 0) {
+                        const optgroup = document.createElement('optgroup');
+                        optgroup.label = this.getAccountTypeName(type);
+                        grouped[type].forEach(account => {
+                            const option = document.createElement('option');
+                            option.value = account.id;
+                            option.textContent = account.name;
+                            optgroup.appendChild(option);
+                        });
+                        selectEl.appendChild(optgroup);
+                    }
+                }
+            };
+
+            buildOptions(toSelect, targetAccounts, priorityOrder);
+            const existingOption = toSelect.querySelector(`option[value="${currentToValue}"]`);
+            if (existingOption) {
+                toSelect.value = currentToValue;
+            }
+        },
+
+        handleAccountChange(type) {
+            const accountSelectId = (type === 'transfer') ? 'transfer-from-account' : 'expense-account';
+            const accountId = document.getElementById(accountSelectId).value;
+            const account = this.getActiveAccounts().find(a => a.id === accountId);
+            const fieldsContainer = document.getElementById(`credit-card-${type}-fields`);
+            if (account && account.type === 'creditcard') {
+                const prefix = (type === 'transfer') ? 'transfer' : 'expense';
+                fieldsContainer.classList.remove('hidden');
+                document.getElementById(`${prefix}-card-available`).textContent = this.formatNumber(account.available);
+                document.getElementById(`${prefix}-card-grace-period`).textContent = this.calculateGracePeriodForCard(account) + ' 天';
+                this.calculateFee(prefix);
+            } else {
+                fieldsContainer.classList.add('hidden');
+            }
+            if (type === 'transfer') {
+                this.updateTransferToAccountOptions();
+            }
+        },
+
+        switchFeeType(e) {
+            const target = e.currentTarget;
+            const feeType = target.dataset.feeType;
+            const prefix = target.dataset.target;
+
+            document.querySelectorAll(`.fee-type-option[data-target="${prefix}"]`).forEach(opt => opt.classList.remove('active'));
+            target.classList.add('active');
+
+            document.getElementById(`${prefix}-fee-rate-group`).classList.toggle('active', feeType === 'rate');
+            document.getElementById(`${prefix}-fee-fixed-group`).classList.toggle('active', feeType === 'fixed');
+            
+            this.calculateFee(prefix);
+        },
+
+        addOrUpdateExpense() {
+            const btn = document.getElementById('add-expense-btn');
+            const editingId = btn.dataset.editingId;
+            if (editingId) {
+                this.updateTransaction(editingId);
+            } else {
+                this.addExpense();
+            }
+        },
+
+        addOrUpdateIncome() {
+            const btn = document.getElementById('add-income-btn');
+            const editingId = btn.dataset.editingId;
+            if (editingId) {
+                this.updateTransaction(editingId);
+            } else {
+                this.addIncome();
+            }
+        },
+
+        addOrUpdateTransfer() {
+            const btn = document.getElementById('add-transfer-btn');
+            const editingId = btn.dataset.editingId;
+            if (editingId) {
+                this.updateTransaction(editingId);
+            } else {
+                this.addTransfer();
+            }
+        },
+
+        getAccountTypeName(type) {
+            const names = { creditcard: '信用卡', loan: '贷款', installment: '现金分期', savings: '储蓄卡', cash: '现金', goods: '货值', fixed: '固定资产', receivable: '应收账款', prepaid: '储值卡余额', private: '个人借贷' };
+            return names[type] || type;
+        },
+
+        getTransactionTypeName(type) {
+            const names = { income: '收入', expense: '支出', transfer: '转账', repayment: '还款' };
+            return names[type] || type;
+        },
+
+        addOrUpdateAccount() {
+            const btn = document.getElementById('add-account-btn');
+            if (btn.dataset.id) {
+                this.updateAccount(btn.dataset.id);
+            } else {
+                this.addAccount();
+            }
+        },
+
+        collectAccountData(account) {
+            switch (account.type) {
+                case 'creditcard':
+                    account.limit = this.roundToTwo(parseFloat(document.getElementById('account-limit').value) || 0);
+                    account.available = this.roundToTwo(parseFloat(document.getElementById('account-available').value) || 0);
+                    account.billed = this.roundToTwo(parseFloat(document.getElementById('account-billed').value) || 0);
+                    account.tempLimit = this.roundToTwo(parseFloat(document.getElementById('account-temp-limit').value) || 0);
+                    account.tempLimitExpiry = document.getElementById('account-temp-limit-expiry').value || null;
+                    account.billDay = parseInt(document.getElementById('account-bill-day').value) || 1;
+                    const dueTypeOption = document.querySelector('.due-type-option.active');
+                    account.dueType = dueTypeOption ? dueTypeOption.dataset.type : 'fixed';
+                    if (account.dueType === 'fixed') {
+                        account.dueDay = parseInt(document.getElementById('account-fixed-due-day').value) || 1;
+                    } else {
+                        account.afterBillDays = parseInt(document.getElementById('account-after-bill-days').value) || 20;
+                    }
+                    break;
+                case 'loan':
+                    account.limit = this.roundToTwo(parseFloat(document.getElementById('account-limit').value) || 0);
+                    account.available = this.roundToTwo(parseFloat(document.getElementById('account-available').value) || 0);
+                    account.balance = this.roundToTwo(account.limit - account.available);
+                    account.startDate = document.getElementById('account-start-date').value || null;
+                    account.endDate = document.getElementById('account-end-date').value || null;
+                    break;
+                case 'installment':
+                    account.limit = this.roundToTwo(parseFloat(document.getElementById('account-limit').value) || 0);
+                    account.balance = this.roundToTwo(parseFloat(document.getElementById('account-available').value) || 0); 
+                    account.available = 0; 
+                    account.totalInstallments = parseInt(document.getElementById('account-total-installments').value) || 0;
+                    account.remainingInstallments = parseInt(document.getElementById('account-remaining-installments').value) || 0;
+                    account.monthlyPayment = this.roundToTwo(parseFloat(document.getElementById('account-monthly-payment').value) || 0);
+                    account.paymentDay = parseInt(document.getElementById('account-payment-day').value) || 1;
+                    account.monthlyFee = this.roundToTwo(parseFloat(document.getElementById('account-monthly-fee').value) || 0);
+                    break;
+                case 'savings': case 'goods': case 'fixed': case 'prepaid': case 'cash': case 'receivable':
+                    account.balance = this.roundToTwo(parseFloat(document.getElementById('account-balance').value) || 0);
+                    if(['savings', 'cash'].includes(account.type)) {
+                        account.available = account.balance;
+                    }
+                    break;
+                case 'private':
+                    account.balance = this.roundToTwo(parseFloat(document.getElementById('account-balance').value) || 0);
+                    break;
+            }
+        },
+
+        renderAccountFields() {
+            const accountType = document.getElementById('account-type').value;
+            const dynamicFields = document.getElementById('dynamic-fields');
+            dynamicFields.innerHTML = '';
+            switch (accountType) {
+                case 'creditcard':
+                    dynamicFields.innerHTML = `
+                        <div class="card-row">
+                            <div class="form-group"><label for="account-limit">信用额度</label><input type="number" id="account-limit" placeholder="例如：30000"></div>
+                            <div class="form-group"><label for="account-available">可用额度</label><input type="number" id="account-available" placeholder="例如：25000"></div>
+                        </div>
+                        <div class="card-row">
+                            <div class="form-group"><label for="account-billed">已出账单剩余应还</label><input type="number" id="account-billed" placeholder="例如：5000"></div>
+                            <div class="form-group"><label for="account-temp-limit">临时额度</label><input type="number" id="account-temp-limit" placeholder="例如：10000"></div>
+                        </div>
+                        <div class="form-group"><label for="account-temp-limit-expiry">临时额度到期日</label><input type="date" id="account-temp-limit-expiry"></div>
+                        <div class="card-row">
+                            <div class="form-group"><label for="account-bill-day">账单日</label><input type="number" id="account-bill-day" min="1" max="31" placeholder="1-31"></div>
+                            <div class="form-group"><label>还款日设置</label><div class="due-type-selector"><div class="due-type-option active" data-type="fixed">固定还款日</div><div class="due-type-option" data-type="after-bill">账单日后天数</div></div><div class="due-type-input active" id="account-fixed-input"><input type="number" id="account-fixed-due-day" min="1" max="31" placeholder="1-31"></div><div class="due-type-input" id="account-after-bill-input"><input type="number" id="account-after-bill-days" min="1" max="60" placeholder="1-60"> 天</div></div>
+                        </div>`;
+                    document.querySelectorAll('.due-type-option').forEach(option => {
+                        option.addEventListener('click', () => {
+                            document.querySelectorAll('.due-type-option').forEach(opt => opt.classList.remove('active'));
+                            document.querySelectorAll('.due-type-input').forEach(input => input.classList.remove('active'));
+                            option.classList.add('active');
+                            document.getElementById(`account-${option.dataset.type}-input`).classList.add('active');
+                        });
+                    });
+                    break;
+                case 'loan':
+                    dynamicFields.innerHTML = `<div class="card-row"><div class="form-group"><label for="account-limit">贷款总额</label><input type="number" id="account-limit"></div><div class="form-group"><label for="account-available">可用额度</label><input type="number" id="account-available"></div></div><div class="card-row"><div class="form-group"><label for="account-start-date">贷款日期</label><input type="date" id="account-start-date"></div><div class="form-group"><label for="account-end-date">贷款到期日</label><input type="date" id="account-end-date"></div></div>`;
+                    break;
+                case 'installment':
+                    dynamicFields.innerHTML = `<div class="card-row"><div class="form-group"><label for="account-limit">分期总额</label><input type="number" id="account-limit"></div><div class="form-group"><label for="account-available">剩余金额</label><input type="number" id="account-available"></div></div><div class="card-row"><div class="form-group"><label for="account-total-installments">总期数</label><input type="number" id="account-total-installments"></div><div class="form-group"><label for="account-remaining-installments">剩余期数</label><input type="number" id="account-remaining-installments"></div></div><div class="card-row"><div class="form-group"><label for="account-monthly-payment">每期还款</label><input type="number" id="account-monthly-payment"></div><div class="form-group"><label for="account-payment-day">每期还款日</label><input type="number" id="account-payment-day" min="1" max="31"></div></div><div class="form-group"><label for="account-monthly-fee">每期手续费</label><input type="number" id="account-monthly-fee"></div>`;
+                    break;
+                case 'savings': case 'goods': case 'fixed': case 'prepaid': case 'cash': case 'receivable':
+                    dynamicFields.innerHTML = `<div class="form-group"><label for="account-balance">余额/价值</label><input type="number" id="account-balance"></div>`;
+                    break;
+                case 'private':
+                    dynamicFields.innerHTML = `<div class="form-group"><label for="account-balance">金额</label><input type="number" id="account-balance" placeholder="正数借出,负数欠款"></div>`;
+                    break;
+            }
+        },
+
+        getActiveAccounts() {
+            return this.data.accounts.filter(a => !a.isDeleted);
+        },
+
+        getActiveTransactions() {
+            return this.data.transactions.filter(t => !t.isDeleted);
+        },
+
+        renderAccountsTable() {
+            const tableBody = document.getElementById('accounts-table-body');
+            if (!tableBody) return;
+            const filterType = document.getElementById('filter-account-type').value;
+
+            let accounts = this.getActiveAccounts().filter(a => !filterType || a.type === filterType);
+            
+            const { column, direction } = this.uiState.accountsSort;
+            accounts.sort((a, b) => {
+                let valA = a[column], valB = b[column];
+                if (typeof valA === 'string') {
+                    return direction === 'asc' ? valA.localeCompare(valB, 'zh-CN') : valB.localeCompare(valA, 'zh-CN');
+                } else {
+                    return direction === 'asc' ? (valA || 0) - (valB || 0) : (valB || 0) - (valA || 0);
+                }
+            });
+            tableBody.innerHTML = '';
+            if (accounts.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="6" class="no-data">暂无账户数据</td></tr>';
+                return;
+            }
+            accounts.forEach(account => {
+                let limitText = '-', availableText = '-', balanceText = '-';
+                switch (account.type) {
+                    case 'creditcard':
+                        const effectiveTempLimit = account.tempLimit && (!account.tempLimitExpiry || new Date(account.tempLimitExpiry) > new Date()) ? account.tempLimit : 0;
+                        const totalLimit = this.roundToTwo((account.limit || 0) + effectiveTempLimit);
+                        balanceText = this.formatNumber(this.roundToTwo(totalLimit - (account.available || 0)));
+                        limitText = this.formatNumber(account.limit || 0);
+                        availableText = this.formatNumber(account.available || 0);
+                        break;
+                    case 'loan': case 'installment':
+                        limitText = this.formatNumber(account.limit || 0);
+                        availableText = this.formatNumber(account.available || 0);
+                        balanceText = this.formatNumber(account.balance || 0);
+                        break;
+                    default:
+                        balanceText = this.formatNumber(account.balance || 0);
+                        if (['savings', 'cash', 'private'].includes(account.type)) availableText = this.formatNumber(account.balance || 0);
+                }
+                const row = document.createElement('tr');
+                const isClickable = ['creditcard', 'savings', 'cash', 'private', 'loan', 'installment'].includes(account.type);
+                row.innerHTML = `<td class="sticky-cell account-name-cell ${isClickable ? 'clickable' : ''}" data-id="${account.id}">${account.name}</td>
+                                     <td class="type-cell">${this.getAccountTypeName(account.type)}</td>
+                                     <td class="number-cell limit-cell">${limitText}</td>
+                                     <td class="number-cell available-cell">${availableText}</td>
+                                     <td class="number-cell balance-cell">${balanceText}</td>
+                                     <td class="action-cell"><button class="btn btn-sm" data-id="${account.id}"><i class="fas fa-edit"></i> 修改</button><button class="btn btn-sm btn-danger" data-id="${account.id}"><i class="fas fa-trash"></i> 删除</button></td>`;
+                tableBody.appendChild(row);
+            });
+            this.updateSortIndicators(document.querySelector('#financial-tab .table-fixed-header'), this.uiState.accountsSort);
+        },
+
+        handleAccountsTableClick(e) {
+            const target = e.target;
+            const sortableHeader = target.closest('th.sortable');
+            if (sortableHeader) {
+                const column = sortableHeader.dataset.sort;
+                const { direction } = this.uiState.accountsSort;
+                this.uiState.accountsSort.direction = (this.uiState.accountsSort.column === column && direction === 'asc') ? 'desc' : 'asc';
+                this.uiState.accountsSort.column = column;
+                this.renderAccountsTable();
+                return;
+            }
+            const editBtn = target.closest('button:not(.btn-danger)');
+            const deleteBtn = target.closest('.btn-danger');
+            const nameCell = target.closest('.account-name-cell.clickable');
+            
+            if (editBtn && !deleteBtn) this.editAccount(editBtn.dataset.id);
+            else if (deleteBtn) this.deleteAccount(deleteBtn.dataset.id);
+            else if (nameCell) this.toggleAccountTransactions(nameCell.dataset.id);
+        },
+
+        handleBillsTableClick(e) {
+            const sortableHeader = e.target.closest('th.sortable');
+            if (sortableHeader) {
+                const column = sortableHeader.dataset.sort;
+                const { direction } = this.uiState.billsSort;
+                this.uiState.billsSort.direction = (this.uiState.billsSort.column === column && direction === 'asc') ? 'desc' : 'asc';
+                this.uiState.billsSort.column = column;
+                this.renderBillsTable();
+            }
+        },
+
+        updateSortIndicators(tableEl, sortState) {
+            if (!tableEl) return;
+            tableEl.querySelectorAll('th.sortable').forEach(th => {
+                th.classList.remove('sorted-asc', 'sorted-desc');
+                if (th.dataset.sort === sortState.column) {
+                    th.classList.add(sortState.direction === 'asc' ? 'sorted-asc' : 'sorted-desc');
+                }
+            });
+        },
+
+        handleTransactionDetailsClick(e) {
+            const deleteBtn = e.target.closest('.btn-danger');
+            if (deleteBtn) {
+                this.deleteTransaction(deleteBtn.dataset.id);
+            }
+        },
+
+        toggleAccountTransactions(accountId) {
+            const detailsContainer = document.getElementById('account-transactions-details');
+            if (this.uiState.currentAccountDetailsId === accountId && !detailsContainer.classList.contains('hidden')) {
+                detailsContainer.classList.add('hidden');
+                this.uiState.currentAccountDetailsId = null;
+            } else {
+                this.uiState.currentAccountDetailsId = accountId;
+                const account = this.getActiveAccounts().find(a => a.id === accountId);
+                if (!account) return;
+                document.getElementById('transaction-details-title').textContent = `${account.name} 交易明细`;
+                detailsContainer.classList.remove('hidden');
+                this.renderAccountTransactionsTable();
+                detailsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        },
+
+        renderAccountTransactionsTable() {
+            const accountId = this.uiState.currentAccountDetailsId;
+            if (!accountId) return;
+            const tableBody = document.getElementById('account-transactions-table-body');
+            tableBody.innerHTML = '';
+            const filterType = document.getElementById('details-filter-type').value;
+            const searchText = document.getElementById('details-search').value.toLowerCase();
+            
+            let transactions = this.getActiveTransactions().filter(t => {
+                const isInvolved = t.accountId === accountId || t.fromAccountId === accountId || t.toAccountId === accountId;
+                let typeMatch = !filterType;
+                if(filterType) {
+                    if (t.type === 'transfer' && filterType === 'transfer') typeMatch = true;
+                    else if ((t.type === 'income' || t.type === 'repayment') && (filterType === 'income' || filterType === 'repayment')) typeMatch = true;
+                    else if (t.type === 'expense' && filterType === 'expense') typeMatch = true;
+                    else typeMatch = false;
+                }
+
+                const searchMatch = !searchText || (t.description && t.description.toLowerCase().includes(searchText)) || (t.category && t.category.toLowerCase().includes(searchText));
+                return isInvolved && typeMatch && searchMatch;
+            }).sort((a, b) => parseInt(b.id) - parseInt(a.id));
+
+            if (transactions.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="7" class="no-data">无相关交易记录</td></tr>';
+                return;
+            }
+            
+            const allAccounts = this.data.accounts; 
+
+            transactions.forEach(t => {
+                let displayType, displayAmount, oppositeAccount = '-';
+                let amountClass;
+
+                if (t.type === 'transfer') {
+                    if (t.fromAccountId === accountId) {
+                        displayType = '转出';
+                        displayAmount = -t.amount;
+                        const toAcc = allAccounts.find(a => a.id === t.toAccountId);
+                        oppositeAccount = toAcc ? toAcc.name : '未知账户';
+                    } else if (t.toAccountId === accountId) {
+                        displayType = '转入';
+                        displayAmount = t.amount;
+                        const fromAcc = allAccounts.find(a => a.id === t.fromAccountId);
+                        oppositeAccount = fromAcc ? fromAcc.name : '未知账户';
+                    } else {
+                        return;
+                    }
+                } else if (t.accountId === accountId) {
+                    displayType = this.getTransactionTypeName(t.type);
+                    displayAmount = t.amount;
+                } else {
+                    return;
+                }
+
+                amountClass = displayAmount >= 0 ? 'income' : 'expense';
+
+                const row = document.createElement('tr');
+                row.innerHTML = `<td>${t.date}</td>
+                                     <td>${displayType}</td>
+                                     <td class="transaction-amount-cell ${amountClass}">${this.formatNumber(displayAmount)}</td>
+                                     <td>${oppositeAccount}</td>
+                                     <td>${t.category || '-'}</td>
+                                     <td>${t.description}</td>
+                                     <td class="action-cell"><button class="btn btn-sm btn-danger" data-id="${t.id}"><i class="fas fa-trash"></i> 删除</button></td>`;
+                tableBody.appendChild(row);
+            });
+        },
+
+        editAccount(id) {
+            const account = this.getActiveAccounts().find(acc => acc.id === id);
+            if (!account) return;
+            document.getElementById('account-type').value = account.type;
+            this.renderAccountFields();
+            setTimeout(() => {
+                document.getElementById('account-name').value = account.name;
+                document.getElementById('account-notes').value = account.notes || '';
+                switch (account.type) {
+                    case 'creditcard':
+                        document.getElementById('account-limit').value = account.limit || '';
+                        document.getElementById('account-available').value = account.available || '';
+                        document.getElementById('account-billed').value = account.billed || '';
+                        document.getElementById('account-temp-limit').value = account.tempLimit || '';
+                        document.getElementById('account-temp-limit-expiry').value = account.tempLimitExpiry || '';
+                        document.getElementById('account-bill-day').value = account.billDay || '';
+                        document.querySelectorAll('.due-type-option').forEach(opt => {
+                            opt.classList.toggle('active', opt.dataset.type === account.dueType);
+                        });
+                        document.querySelectorAll('.due-type-input').forEach(input => {
+                            input.classList.toggle('active', `account-${account.dueType}-input` === input.id);
+                        });
+                        if (account.dueType === 'fixed') {
+                            document.getElementById('account-fixed-due-day').value = account.dueDay || '';
+                        } else {
+                            document.getElementById('account-after-bill-days').value = account.afterBillDays || '';
+                        }
+                        break;
+                    case 'loan':
+                        document.getElementById('account-limit').value = account.limit || '';
+                        document.getElementById('account-available').value = account.available || '';
+                        document.getElementById('account-start-date').value = account.startDate || '';
+                        document.getElementById('account-end-date').value = account.endDate || '';
+                        break;
+                    case 'installment':
+                        document.getElementById('account-limit').value = account.limit || '';
+                        document.getElementById('account-available').value = account.balance || ''; 
+                        document.getElementById('account-total-installments').value = account.totalInstallments || '';
+                        document.getElementById('account-remaining-installments').value = account.remainingInstallments || '';
+                        document.getElementById('account-monthly-payment').value = account.monthlyPayment || '';
+                        document.getElementById('account-payment-day').value = account.paymentDay || '';
+                        document.getElementById('account-monthly-fee').value = account.monthlyFee || '';
+                        break;
+                    case 'savings': case 'goods': case 'fixed': case 'prepaid': case 'private': case 'cash': case 'receivable':
+                        document.getElementById('account-balance').value = account.balance || '';
+                        break;
+                }
+            }, 100);
+            const addButton = document.getElementById('add-account-btn');
+            addButton.innerHTML = '<i class="fas fa-save"></i> 更新账户';
+            addButton.dataset.id = id;
+            window.scrollTo(0, 0);
+        },
+
+        updateFinancialAnalysis(snapshotId = null) {
+            try {
+                let analysisData, dataSource, referenceDate, snapshotName;
+
+                if (snapshotId) {
+                    const snapshot = this.data.snapshots.find(s => s.id === snapshotId);
+                    if (snapshot && snapshot.data) {
+                        analysisData = snapshot.data;
+                        dataSource = snapshot.data.accounts || []; 
+                        referenceDate = new Date(snapshot.date);
+                        snapshotName = snapshot.name;
+                    }
+                } 
+                
+                if (!analysisData) { 
+                    dataSource = this.getActiveAccounts();
+                    referenceDate = new Date();
+                    analysisData = {
+                        totalAssets: this.calculateTotalAssets({ accounts: dataSource }),
+                        totalLiabilities: this.calculateTotalLiabilities({ accounts: dataSource }, referenceDate),
+                        availableFunds: this.calculateAvailableFunds({ accounts: dataSource })
+                    };
+                    analysisData.netWorth = this.roundToTwo(analysisData.totalAssets - analysisData.totalLiabilities);
+                    snapshotName = '当前数据';
+                }
+
+                const snapshotInfo = document.getElementById('financial-snapshot-info');
+                const snapshotNameDisplay = document.getElementById('snapshot-name-display');
+                if (snapshotInfo && snapshotNameDisplay) {
+                    snapshotNameDisplay.textContent = snapshotName;
+                    snapshotInfo.classList.toggle('hidden', !snapshotId);
+                }
+
+                document.getElementById('total-assets').textContent = this.formatNumber(analysisData.totalAssets);
+                document.getElementById('total-liabilities').textContent = this.formatNumber(analysisData.totalLiabilities);
+                document.getElementById('net-worth').textContent = this.formatNumber(analysisData.netWorth);
+                document.getElementById('available-funds').textContent = this.formatNumber(analysisData.availableFunds);
+                
+                if (window.ChartLoaded) {
+                    this.updateCharts(dataSource, referenceDate);
+                }
+            } catch (error) {
+                console.error('更新财务分析错误：', error);
+                this.showToast('更新财务分析失败', true);
+            }
+        },
+
+        calculateTotalAssets(data) {
+            const accounts = data.accounts || [];
+            let total = 0;
+            total += accounts.filter(acc => ['savings', 'goods', 'fixed', 'prepaid', 'cash', 'receivable'].includes(acc.type)).reduce((sum, acc) => this.roundToTwo(sum + (acc.balance || 0)), 0);
+            total += accounts.filter(acc => acc.type === 'private').reduce((sum, acc) => this.roundToTwo(sum + Math.max(0, acc.balance || 0)), 0);
+            return this.roundToTwo(total);
+        },
+
+        calculateTotalLiabilities(data, refDate = new Date()) {
+            const accounts = data.accounts || [];
+            let total = 0;
+            accounts.filter(acc => acc.type === 'creditcard').forEach(card => {
+                const effectiveTempLimit = card.tempLimit && (!card.tempLimitExpiry || new Date(card.tempLimitExpiry) > refDate) ? card.tempLimit : 0;
+                total += this.roundToTwo((card.limit || 0) + effectiveTempLimit - (card.available || 0));
+            });
+            total += accounts.filter(acc => ['loan', 'installment'].includes(acc.type)).reduce((sum, acc) => this.roundToTwo(sum + (acc.balance || 0)), 0);
+            total += accounts.filter(acc => acc.type === 'private').reduce((sum, acc) => this.roundToTwo(sum + Math.max(0, -(acc.balance || 0))), 0);
+            return this.roundToTwo(total);
+        },
+
+        calculateAvailableFunds(data) {
+            const accounts = data.accounts || [];
+            let total = 0;
+            total += accounts.filter(acc => ['creditcard', 'loan'].includes(acc.type)).reduce((sum, acc) => this.roundToTwo(sum + (acc.available || 0)), 0);
+            total += accounts.filter(acc => ['savings', 'cash'].includes(acc.type)).reduce((sum, acc) => this.roundToTwo(sum + (acc.balance || 0)), 0);
+            return this.roundToTwo(total);
+        },
+
+        updateCharts(accounts, referenceDate) {
+             try {
+                if (typeof Chart === 'undefined') { return; }
+
+                const pieChartOptions = {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        title: { display: true, text: '' }, 
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const sum = context.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                                    const percentage = sum > 0 ? (value / sum * 100) : 0;
+                                    return ` ${label}: ${this.formatNumber(value)} (${percentage.toFixed(1)}%)`;
+                                }
+                            }
+                        }
+                    }
+                };
+                const sortChartData = (dataArray) => {
+                    const filteredData = dataArray.filter(item => item.value > 0.005);
+                    filteredData.sort((a, b) => b.value - a.value);
+                    return {
+                        labels: filteredData.map(item => item.label),
+                        data: filteredData.map(item => item.value),
+                        colors: filteredData.map(item => item.color)
+                    };
+                };
+
+                const clearOrCreateChart = (chartId, chartVar, type, data, options) => {
+                    const ctx = document.getElementById(chartId);
+                    if(!ctx) return;
+                    if (window[chartVar]) window[chartVar].destroy();
+                    if(data.labels.length > 0){
+                        window[chartVar] = new Chart(ctx, { type, data, options });
+                    } else {
+                        // Clear canvas if no data
+                        const context = ctx.getContext('2d');
+                        context.clearRect(0, 0, ctx.width, ctx.height);
+                    }
+                };
+                
+                const creditCardDebt = accounts.filter(acc => acc.type === 'creditcard').reduce((sum, acc) => {
+                    const effectiveTempLimit = acc.tempLimit && (!acc.tempLimitExpiry || new Date(acc.tempLimitExpiry) > referenceDate) ? acc.tempLimit : 0;
+                    return this.roundToTwo(sum + ((acc.limit || 0) + effectiveTempLimit - (acc.available || 0)));
+                }, 0);
+                const loanDebt = accounts.filter(acc => acc.type === 'loan').reduce((sum, acc) => this.roundToTwo(sum + (acc.balance || 0)), 0);
+                const installmentDebt = accounts.filter(acc => acc.type === 'installment').reduce((sum, acc) => this.roundToTwo(sum + (acc.balance || 0)), 0);
+                const privateDebt = accounts.filter(acc => acc.type === 'private').reduce((sum, acc) => this.roundToTwo(sum + Math.max(0, -(acc.balance || 0))), 0);
+                
+                const debtData = sortChartData([
+                    { label: '信用卡债务', value: creditCardDebt, color: '#6a11cb' },
+                    { label: '贷款债务', value: loanDebt, color: '#2575fc' },
+                    { label: '分期债务', value: installmentDebt, color: '#4caf50' },
+                    { label: '个人借贷', value: privateDebt, color: '#ff9800' }
+                ]);
+                clearOrCreateChart('debt-chart', 'debtChart', 'pie', { labels: debtData.labels, datasets: [{ data: debtData.data, backgroundColor: debtData.colors }] }, { ...pieChartOptions, plugins: { ...pieChartOptions.plugins, title: { ...pieChartOptions.plugins.title, text: '债务构成分析' } }});
+
+                const assetsData = sortChartData([
+                    { label: '储蓄卡', value: accounts.filter(a=>a.type==='savings').reduce((s,a)=>this.roundToTwo(s+(a.balance||0)),0), color: '#6a11cb'},
+                    { label: '现金', value: accounts.filter(a=>a.type==='cash').reduce((s,a)=>this.roundToTwo(s+(a.balance||0)),0), color: '#e91e63'},
+                    { label: '货值', value: accounts.filter(a=>a.type==='goods').reduce((s,a)=>this.roundToTwo(s+(a.balance||0)),0), color: '#2575fc'},
+                    { label: '固定资产', value: accounts.filter(a=>a.type==='fixed').reduce((s,a)=>this.roundToTwo(s+(a.balance||0)),0), color: '#4caf50'},
+                    { label: '应收账款', value: accounts.filter(a=>a.type==='receivable').reduce((s,a)=>this.roundToTwo(s+(a.balance||0)),0), color: '#00bcd4'},
+                    { label: '储值卡', value: accounts.filter(a=>a.type==='prepaid').reduce((s,a)=>this.roundToTwo(s+(a.balance||0)),0), color: '#ff9800'},
+                    { label: '借出款项', value: accounts.filter(a=>a.type==='private').reduce((s,a)=>this.roundToTwo(s+Math.max(0, a.balance||0)),0), color: '#f44336'}
+                ]);
+                clearOrCreateChart('assets-chart', 'assetsChart', 'pie', { labels: assetsData.labels, datasets: [{ data: assetsData.data, backgroundColor: assetsData.colors }] }, { ...pieChartOptions, plugins: { ...pieChartOptions.plugins, title: { ...pieChartOptions.plugins.title, text: '资产构成分析' } } });
+
+                const availableFundsData = sortChartData([
+                    { label: '信用卡可用额度', value: accounts.filter(a=>a.type==='creditcard').reduce((s,a)=>this.roundToTwo(s+(a.available||0)),0), color: '#6a11cb'},
+                    { label: '贷款可用额度', value: accounts.filter(a=>a.type==='loan').reduce((s,a)=>this.roundToTwo(s+(a.available||0)),0), color: '#2575fc'},
+                    { label: '储蓄卡余额', value: accounts.filter(a=>a.type==='savings').reduce((s,a)=>this.roundToTwo(s+(a.balance||0)),0), color: '#4caf50'},
+                    { label: '现金余额', value: accounts.filter(a=>a.type==='cash').reduce((s,a)=>this.roundToTwo(s+(a.balance||0)),0), color: '#e91e63'}
+                ]);
+                clearOrCreateChart('available-funds-chart', 'availableFundsChart', 'pie', { labels: availableFundsData.labels, datasets: [{ data: availableFundsData.data, backgroundColor: availableFundsData.colors }] }, { ...pieChartOptions, plugins: { ...pieChartOptions.plugins, title: { ...pieChartOptions.plugins.title, text: '可用资金构成分析' } } });
+
+            } catch (error) { console.error('更新图表错误：', error); }
+        },
+
+        renderAnalysisCalendar() {
+            const calendarContainer = document.getElementById('analysis-calendar');
+            if (!calendarContainer) return;
+            calendarContainer.innerHTML = '';
+            document.getElementById('analysis-current-month').textContent = `${this.analysisState.currentYear}年${this.analysisState.currentMonth + 1}月`;
+            const year = this.analysisState.currentYear;
+            const month = this.analysisState.currentMonth;
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const today = new Date();
+            const daysInPrevMonth = new Date(year, month, 0).getDate();
+            const firstDayOfWeek = firstDay.getDay();
+            for (let i = 0; i < 42; i++) {
+                const dayElement = document.createElement('div');
+                dayElement.classList.add('calendar-day');
+                if (i < firstDayOfWeek) {
+                    dayElement.textContent = daysInPrevMonth - firstDayOfWeek + i + 1;
+                    dayElement.classList.add('other-month');
+                } else if (i - firstDayOfWeek + 1 <= lastDay.getDate()) {
+                    const dayCount = i - firstDayOfWeek + 1;
+                    dayElement.textContent = dayCount;
+                    if (today.getDate() === dayCount && today.getMonth() === month && today.getFullYear() === year) {
+                        dayElement.classList.add('today');
+                    }
+                    const hasSnapshot = this.data.snapshots.some(snapshot => {
+                        const date = new Date(snapshot.date);
+                        return date.getFullYear() === year && date.getMonth() === month && date.getDate() === dayCount;
+                    });
+                    if (hasSnapshot) {
+                        dayElement.classList.add('event-day');
+                        dayElement.innerHTML += `<div class="event-dot bill-dot" title="有快照"><i class="fas fa-camera"></i></div>`;
+                    }
+                    dayElement.addEventListener('click', () => {
+                        calendarContainer.querySelectorAll('.calendar-day').forEach(day => day.classList.remove('selected'));
+                        dayElement.classList.add('selected');
+                        this.selectAnalysisSnapshotByDate(year, month, dayCount);
+                    });
+                } else {
+                    dayElement.textContent = i - firstDayOfWeek - lastDay.getDate() + 1;
+                    dayElement.classList.add('other-month');
+                }
+                calendarContainer.appendChild(dayElement);
+            }
+        },
+
+        selectAnalysisSnapshotByDate(year, month, day) {
+            const snapshots = this.data.snapshots.filter(snapshot => {
+                const d = new Date(snapshot.date);
+                return d.getFullYear() === year && d.getMonth() === month && d.getDate() === day;
+            }).sort((a,b) => new Date(b.date) - new Date(a.date)); 
+            const snapshotListContainer = document.getElementById('analysis-snapshot-list');
+            snapshotListContainer.innerHTML = '';
+            if (snapshots.length > 0) {
+                snapshots.forEach(snapshot => {
+                    const snapshotCard = document.createElement('div');
+                    snapshotCard.className = 'snapshot-card';
+                    snapshotCard.innerHTML = `<h3>${snapshot.name}</h3><p>${new Date(snapshot.date).toLocaleString()}</p>`;
+                    snapshotCard.addEventListener('click', () => {
+                        this.updateFinancialAnalysis(snapshot.id);
+                        snapshotListContainer.querySelectorAll('.snapshot-card').forEach(c => c.style.border = '1px solid #e2e8f0');
+                        snapshotCard.style.border = '2px solid #6a11cb';
+                    });
+                    snapshotListContainer.appendChild(snapshotCard);
+                });
+                this.updateFinancialAnalysis(snapshots[0].id); 
+                if(snapshotListContainer.firstChild) {
+                    snapshotListContainer.firstChild.style.border = '2px solid #6a11cb';
+                }
+            } else {
+                snapshotListContainer.innerHTML = '<div class="no-data">该日期无快照数据, 显示当前实时数据</div>';
+                this.updateFinancialAnalysis();
+            }
+        },
+
+        navigateAnalysisMonth(direction) {
+            this.analysisState.currentMonth += direction;
+            if (this.analysisState.currentMonth < 0) {
+                this.analysisState.currentMonth = 11;
+                this.analysisState.currentYear--;
+            } else if (this.analysisState.currentMonth > 11) {
+                this.analysisState.currentMonth = 0;
+                this.analysisState.currentYear++;
+            }
+            this.renderAnalysisCalendar();
+            document.getElementById('analysis-snapshot-list').innerHTML = '';
+        },
+
+        goToAnalysisToday() {
+            const today = new Date();
+            this.analysisState.currentYear = today.getFullYear();
+            this.analysisState.currentMonth = today.getMonth();
+            this.renderAnalysisCalendar();
+            this.selectAnalysisSnapshotByDate(today.getFullYear(), today.getMonth(), today.getDate());
+        },
+
+        createSnapshot() {
+            try {
+                let name = document.getElementById('snapshot-name').value.trim();
+                const datetimeInput = document.getElementById('snapshot-datetime').value;
+                const snapshotDate = datetimeInput ? new Date(datetimeInput).toISOString() : new Date().toISOString();
+                if (!name) {
+                    name = new Date(snapshotDate).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+                }
+                const notes = document.getElementById('snapshot-notes').value.trim();
+                
+                const payload = {
+                    name,
+                    notes,
+                    datetime: snapshotDate
+                };
+                
+                this.addToQueue('CREATE_SNAPSHOT', payload);
+                this.showToast('创建快照请求已发送...');
+
+                document.getElementById('snapshot-name').value = '';
+                document.getElementById('snapshot-notes').value = '';
+                document.getElementById('snapshot-datetime').value = '';
+
+            } catch (error) {
+                console.error('创建快照错误：', error);
+                this.showToast('创建快照失败，请检查输入', true);
+            }
+        },
+
+        renderSnapshotCalendar() {
+            const calendarContainer = document.getElementById('snapshot-calendar');
+            if (!calendarContainer) return;
+            calendarContainer.innerHTML = '';
+            document.getElementById('snapshot-current-month').textContent = `${this.comparisonState.currentYear}年${this.comparisonState.currentMonth + 1}月`;
+            const year = this.comparisonState.currentYear;
+            const month = this.comparisonState.currentMonth;
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const today = new Date();
+            const daysInPrevMonth = new Date(year, month, 0).getDate();
+            const firstDayOfWeek = firstDay.getDay();
+            for (let i = 0; i < 42; i++) {
+                const dayElement = document.createElement('div');
+                dayElement.classList.add('snapshot-calendar-day');
+                if (i < firstDayOfWeek) {
+                    dayElement.textContent = daysInPrevMonth - firstDayOfWeek + i + 1;
+                    dayElement.classList.add('other-month');
+                } else if (i - firstDayOfWeek + 1 <= lastDay.getDate()) {
+                    const dayCount = i - firstDayOfWeek + 1;
+                    dayElement.textContent = dayCount;
+                    if (today.getDate() === dayCount && today.getMonth() === month && today.getFullYear() === year) {
+                        dayElement.classList.add('today');
+                    }
+                    const hasSnapshot = this.data.snapshots.some(snapshot => {
+                        const date = new Date(snapshot.date);
+                        return date.getFullYear() === year && date.getMonth() === month && date.getDate() === dayCount;
+                    });
+                    if (hasSnapshot) {
+                        dayElement.classList.add('has-snapshot');
+                    }
+                    dayElement.addEventListener('click', () => {
+                        calendarContainer.querySelectorAll('.snapshot-calendar-day').forEach(day => day.classList.remove('selected'));
+                        dayElement.classList.add('selected');
+                        this.filterSnapshotsByDate(year, month, dayCount);
+                    });
+                } else {
+                    dayElement.textContent = i - firstDayOfWeek - lastDay.getDate() + 1;
+                    dayElement.classList.add('other-month');
+                }
+                calendarContainer.appendChild(dayElement);
+            }
+        },
+
+        filterSnapshotsByDate(year, month, day) {
+            const snapshotList = document.getElementById('snapshot-list');
+            snapshotList.innerHTML = '';
+            const filteredSnapshots = this.data.snapshots.filter(snapshot => {
+                const date = new Date(snapshot.date);
+                return date.getFullYear() === year && date.getMonth() === month && date.getDate() === day;
+            }).sort((a,b) => new Date(a.date) - new Date(b.date));
+            if (filteredSnapshots.length === 0) {
+                snapshotList.innerHTML = '<div class="no-data">该日期无快照数据</div>';
+                return;
+            }
+            filteredSnapshots.forEach(snapshot => {
+                const snapshotCard = document.createElement('div');
+                snapshotCard.className = 'snapshot-card';
+                const netWorth = (snapshot.data && snapshot.data.netWorth !== undefined) ? snapshot.data.netWorth : 'N/A';
+                snapshotCard.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h3>${snapshot.name}</h3>
+                            <p>${new Date(snapshot.date).toLocaleString()}</p>
+                        </div>
+                        <div>
+                            <button class="btn btn-sm" onclick="FinanceApp.addToComparison('${snapshot.id}')"><i class="fas fa-plus"></i> 对比</button>
+                            <button class="btn btn-sm btn-danger" onclick="FinanceApp.deleteSnapshot('${snapshot.id}')"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <p><strong>备注:</strong> ${snapshot.notes || '无'}</p>
+                    <p><strong>净资产:</strong> ${this.formatNumber(netWorth)}</p>
+                `;
+                snapshotList.appendChild(snapshotCard);
+            });
+        },
+
+        navigateSnapshotMonth(direction) {
+            this.comparisonState.currentMonth += direction;
+            if (this.comparisonState.currentMonth < 0) {
+                this.comparisonState.currentMonth = 11;
+                this.comparisonState.currentYear--;
+            } else if (this.comparisonState.currentMonth > 11) {
+                this.comparisonState.currentMonth = 0;
+                this.comparisonState.currentYear++;
+            }
+            this.renderSnapshotCalendar();
+            document.getElementById('snapshot-list').innerHTML = '';
+        },
+
+        goToSnapshotToday() {
+            const today = new Date();
+            this.comparisonState.currentYear = today.getFullYear();
+            this.comparisonState.currentMonth = today.getMonth();
+            this.renderSnapshotCalendar();
+            this.filterSnapshotsByDate(today.getFullYear(), today.getMonth(), today.getDate());
+        },
+
+        renderComparisonSnapshots() {
+            const container = document.getElementById('comparison-snapshot-list');
+            container.innerHTML = '';
+            if (this.comparisonState.selectedSnapshots.length === 0) {
+                container.innerHTML = '<div class="no-data">请从历史快照中选择要对比的快照</div>';
+                return;
+            }
+            this.comparisonState.selectedSnapshots.forEach(snapshotId => {
+                const snapshot = this.data.snapshots.find(s => s.id === snapshotId);
+                if (!snapshot || !snapshot.data) return;
+                const snapData = snapshot.data;
+                const snapshotItem = document.createElement('div');
+                snapshotItem.className = 'comparison-snapshot-item';
+                snapshotItem.innerHTML = `
+                    <div class="comparison-snapshot-header">
+                        <div class="comparison-snapshot-name">${snapshot.name}</div>
+                        <button class="btn btn-sm btn-danger" onclick="FinanceApp.removeFromComparison('${snapshot.id}')"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="comparison-snapshot-date">${new Date(snapshot.date).toLocaleString()}</div>
+                    <div class="comparison-snapshot-metrics">
+                        <div class="comparison-snapshot-metric"><span>总资产:</span><span class="comparison-snapshot-value">${this.formatNumber(snapData.totalAssets)}</span></div>
+                        <div class="comparison-snapshot-metric"><span>总负债:</span><span class="comparison-snapshot-value">${this.formatNumber(snapData.totalLiabilities)}</span></div>
+                        <div class="comparison-snapshot-metric"><span>净资产:</span><span class="comparison-snapshot-value">${this.formatNumber(snapData.netWorth)}</span></div>
+                    </div>`;
+                container.appendChild(snapshotItem);
+            });
+        },
+
+        addToComparison(id) {
+            if (!this.comparisonState.selectedSnapshots.includes(id)) {
+                this.comparisonState.selectedSnapshots.push(id);
+                this.renderComparisonSnapshots();
+                this.showToast('已添加到对比');
+            }
+        },
+
+        removeFromComparison(id) {
+            this.comparisonState.selectedSnapshots = this.comparisonState.selectedSnapshots.filter(sId => sId !== id);
+            this.renderComparisonSnapshots();
+        },
+
+        clearComparison() {
+            this.comparisonState.selectedSnapshots = [];
+            this.comparisonState.selectedMetrics = [];
+            this.renderComparisonSnapshots();
+            this.renderComparisonMetrics();
+            if (window.comparisonChart) {
+                window.comparisonChart.destroy();
+                window.comparisonChart = null;
+            }
+            this.showToast('已清除所有对比选择');
+        },
+        
+        renderComparisonMetrics() {
+            const container = document.getElementById('comparison-metrics-grid');
+            container.innerHTML = '';
+            const metrics = [
+                { id: 'totalAssets', name: '总资产' }, { id: 'totalLiabilities', name: '总负债' }, { id: 'netWorth', name: '净资产' },
+                { id: 'availableFunds', name: '可用资金' }, { id: 'creditcardDebt', name: '信用卡总欠款' }, { id: 'creditcardAvailable', name: '信用卡总可用额度' },
+                { id: 'loanDebt', name: '贷款总欠款' }, { id: 'loanAvailable', name: '贷款总可用额度' }, { id: 'installmentDebt', name: '现金分期总欠款' },
+                { id: 'savingsBalance', name: '储蓄卡总余额' }, { id: 'cashBalance', name: '现金总余额' }, { id: 'goodsValue', name: '货值总额' },
+                { id: 'fixedAssets', name: '固定资产总额' }, { id: 'receivableBalance', name: '应收账款总余额' }, { id: 'prepaidBalance', name: '储值卡总余额' },
+                { id: 'privateDebt', name: '个人借贷总额' }
+            ];
+            metrics.forEach(metric => {
+                const btn = document.createElement('button');
+                btn.className = 'comparison-metric-btn';
+                btn.textContent = metric.name;
+                if (this.comparisonState.selectedMetrics.includes(metric.id)) {
+                    btn.classList.add('active');
+                }
+                btn.addEventListener('click', () => {
+                    const index = this.comparisonState.selectedMetrics.indexOf(metric.id);
+                    if (index > -1) {
+                        this.comparisonState.selectedMetrics.splice(index, 1);
+                    } else {
+                        this.comparisonState.selectedMetrics.push(metric.id);
+                    }
+                    btn.classList.toggle('active');
+                });
+                container.appendChild(btn);
+            });
+        },
+
+        deleteSnapshot(id) {
+            if (confirm('确定要删除这个快照吗？')) {
+                this.addToQueue('DELETE_SNAPSHOT', { snapshotId: id });
+                this.showToast('删除快照请求已发送...');
+            }
+        },
+
+        updateComparisonChart() {
+            if (this.comparisonState.selectedSnapshots.length === 0 || this.comparisonState.selectedMetrics.length === 0) {
+                this.showToast('请至少选择一个快照和一个指标', true);
+                return;
+            }
+            const chartType = document.getElementById('compare-type').value;
+            const comparisonCtx = document.getElementById('comparison-chart');
+            if (window.comparisonChart) window.comparisonChart.destroy();
+            const selectedSnapshotsData = this.data.snapshots
+                .filter(snapshot => this.comparisonState.selectedSnapshots.includes(snapshot.id))
+                .sort((a,b) => new Date(a.date) - new Date(b.date));
+            const labels = selectedSnapshotsData.map(snapshot => snapshot.name);
+            const datasets = this.comparisonState.selectedMetrics.map(metricId => {
+                const data = selectedSnapshotsData.map(snapshot => {
+                    const metrics = (snapshot.data) ? snapshot.data : {};
+                    return metrics[metricId] || 0;
+                });
+                const color = `#${Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0')}`;
+                return { label: this.getMetricName(metricId), data, backgroundColor: color, borderColor: color, borderWidth: 2, fill: false };
+            });
+            window.comparisonChart = new Chart(comparisonCtx, {
+                type: chartType, data: { labels, datasets }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, title: { display: true, text: '历史对比分析' } }, scales: { y: { beginAtZero: false } } }
+            });
+        },
+        
+        getMetricName(metric) {
+            const names = { 
+                totalAssets: '总资产', totalLiabilities: '总负债', netWorth: '净资产', 
+                availableFunds: '可用资金', creditcardDebt: '信用卡总欠款', creditcardAvailable: '信用卡总可用额度', 
+                loanDebt: '贷款总欠款', loanAvailable: '贷款总可用额度', installmentDebt: '现金分期总欠款', 
+                savingsBalance: '储蓄卡总余额', cashBalance: '现金总余额', goodsValue: '货值总额', 
+                fixedAssets: '固定资产总额', receivableBalance: '应收账款总余额', prepaidBalance: '储值卡总余额', 
+                privateDebt: '个人借贷总额' 
+            };
+            return names[metric] || metric;
+        },
+
+        triggerDownloadWithFilenamePrompt(blob, filename, successMessage) {
+            const userResponse = prompt( "文件名已生成，请长按并复制，然后在接下来的保存对话框中粘贴：", filename );
+            if (userResponse === null) {
+                this.showToast("导出操作已取消", true);
+                return;
+            }
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 100);
+            this.showToast(successMessage);
+        },
+
+        exportAllData() {
+            let csvContent = "DataType,ID,Name/Desc,Type,Amount,Category,Date,AccountID,FromAccountID,ToAccountID,Notes,RelatedFeeTxId,RelatedToTxId\n";
+            this.getActiveAccounts().forEach(acc => {
+                const row = [ 'Account', acc.id, `"${(acc.name || '').replace(/"/g, '""')}"`, acc.type, '', '', '', '', acc.id, '', '', `"${(acc.notes || '').replace(/"/g, '""')}"`, '', '' ].join(',');
+                csvContent += row + "\n";
+            });
+            this.getActiveTransactions().forEach(tx => {
+                const row = [ 'Transaction', tx.id, `"${(tx.description || '').replace(/"/g, '""')}"`, tx.type, tx.amount, `"${(tx.category || '').replace(/"/g, '""')}"`, tx.date, tx.accountId || '', tx.fromAccountId || '', tx.toAccountId || '', '', tx.relatedFeeTxId || '', tx.relatedToTxId || '' ].join(',');
+                csvContent += row + "\n";
+            });
+            const now = new Date();
+            const timestamp = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')} ${now.getHours().toString().padStart(2, '0')}_${now.getMinutes().toString().padStart(2, '0')}`;
+            const filename = `财务数据_${timestamp}.csv`;
+            const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+            this.triggerDownloadWithFilenamePrompt(blob, filename, '数据导出已启动');
+        },
+
+        exportAllDataJSON() {
+            try {
+                const dataToExport = {
+                    accounts: this.getActiveAccounts(),
+                    transactions: this.getActiveTransactions(),
+                    snapshots: this.data.snapshots
+                };
+                const dataStr = JSON.stringify(dataToExport, null, 2);
+                const now = new Date();
+                const timestamp = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')} ${now.getHours().toString().padStart(2, '0')}_${now.getMinutes().toString().padStart(2, '0')}`;
+                const filename = `财务数据_${timestamp}.json`;
+                const blob = new Blob([dataStr], { type: "application/json;charset=utf-8" });
+                this.triggerDownloadWithFilenamePrompt(blob, filename, '数据导出已启动');
+            } catch(e) {
+                this.showToast('导出JSON失败', true);
+            }
+        },
+
+        importAllData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const content = e.target.result;
+                    let importedData;
+                    if (file.name.endsWith('.json')) {
+                        importedData = JSON.parse(content);
+                        if (!importedData.accounts || !importedData.transactions) {
+                             throw new Error('无效的JSON数据格式');
+                        }
+                    } else {
+                        throw new Error('不支持的文件格式，请使用JSON');
+                    }
+                    if (confirm("导入数据将覆盖现有所有云端数据，确定要继续吗？")) {
+                        const dataPayload = {
+                            accounts: importedData.accounts || [],
+                            transactions: importedData.transactions || [],
+                            snapshots: importedData.snapshots || []
+                        };
+                        this.addToQueue('BULK_OVERWRITE', dataPayload);
+                        this.showToast('数据导入请求已发送...');
+                    } else {
+                        this.showToast('导入操作已取消');
+                    }
+                } catch (error) {
+                    console.error('导入错误:', error);
+                    this.showToast(`导入失败: ${error.message}`, true);
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file, 'UTF-8');
+        },
+
+        resetData() {
+            if (confirm('确定要清除所有云端数据吗？此操作不可逆！')) {
+                this.addToQueue('RESET_ALL', {});
+                this.showToast('清除所有数据请求已发送...');
+            }
+        },
+
+        renderInquiryCalendar(autoSelectDay = true) {
+            const calendarContainer = document.getElementById('inquiry-calendar-days');
+            if (!calendarContainer) return;
+            calendarContainer.innerHTML = '';
+            document.getElementById('inquiry-current-month').textContent = `${this.inquiryState.currentYear}年${this.inquiryState.currentMonth + 1}月`;
+            const year = this.inquiryState.currentYear;
+            const month = this.inquiryState.currentMonth;
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const today = new Date();
+            const daysInPrevMonth = new Date(year, month, 0).getDate();
+            const firstDayOfWeek = firstDay.getDay();
+            const transactionsByDate = this.getActiveTransactions().reduce((acc, tx) => {
+                const date = tx.date;
+                if (!acc[date]) { acc[date] = []; }
+                acc[date].push(tx);
+                return acc;
+            }, {});
+            for (let i = 0; i < 42; i++) {
+                const dayElement = document.createElement('div');
+                dayElement.classList.add('calendar-day');
+                let currentDate;
+                if (i < firstDayOfWeek) {
+                    const day = daysInPrevMonth - firstDayOfWeek + i + 1;
+                    currentDate = new Date(year, month - 1, day);
+                    dayElement.textContent = day;
+                    dayElement.classList.add('other-month');
+                } else if (i - firstDayOfWeek + 1 <= lastDay.getDate()) {
+                    const day = i - firstDayOfWeek + 1;
+                    currentDate = new Date(year, month, day);
+                    dayElement.textContent = day;
+                    if (today.toDateString() === currentDate.toDateString()) {
+                        dayElement.classList.add('today');
+                    }
+                    const dateString = this.formatDateToYYYYMMDD(currentDate);
+                    if (transactionsByDate[dateString]) {
+                        dayElement.classList.add('event-day');
+                    }
+                    dayElement.addEventListener('click', () => {
+                        document.querySelectorAll('#inquiry-calendar-days .calendar-day').forEach(d => d.classList.remove('selected'));
+                        dayElement.classList.add('selected');
+                        this.showDailyTransactions(currentDate);
+                    });
+                } else {
+                    const day = i - firstDayOfWeek - lastDay.getDate() + 1;
+                    currentDate = new Date(year, month + 1, day);
+                    dayElement.textContent = day;
+                    dayElement.classList.add('other-month');
+                }
+                calendarContainer.appendChild(dayElement);
+            }
+            if(autoSelectDay) {
+                const todayEl = Array.from(calendarContainer.children).find(d => d.classList.contains('today'));
+                if (todayEl) {
+                    todayEl.click();
+                } else {
+                    const firstDayEl = Array.from(calendarContainer.children).find(d => !d.classList.contains('other-month'));
+                    if (firstDayEl) {
+                        firstDayEl.click();
+                    } else {
+                        this.showDailyTransactions(new Date(year, month, 1));
+                    }
+                }
+            }
+        },
+
+        refreshDailyTransactionsView() {
+            if (this.inquiryState.selectedDate) {
+                this.showDailyTransactions(this.inquiryState.selectedDate);
+            }
+        },
+
+        getAccountNameWithTag(account) {
+            if (!account) { return '<strong>未知账户</strong>'; }
+            let tagHtml = '';
+            if (account.type === 'creditcard' || account.type === 'savings') {
+                 const typeName = this.getAccountTypeName(account.type);
+                 tagHtml = ` <span class="account-type-tag type-${account.type}">${typeName}</span>`;
+            }
+            return `<strong>${account.name}${tagHtml}</strong>`;
+        },
+        
+        showDailyTransactions(date) {
+            this.inquiryState.selectedDate = date; 
+            const formattedDate = `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+            document.getElementById('inquiry-selected-date').textContent = formattedDate;
+            const container = document.getElementById('inquiry-daily-transactions');
+            container.innerHTML = '';
+
+            const filterType = document.getElementById('inquiry-filter-type').value;
+            const dateString = this.formatDateToYYYYMMDD(date);
+            const allDailyTransactions = this.getActiveTransactions().filter(tx => tx.date === dateString);
+
+            let totalIncome = 0;
+            let totalExpense = 0;
+
+            allDailyTransactions.forEach(tx => {
+                if (tx.type === 'income' || tx.type === 'repayment') {
+                    totalIncome += tx.amount;
+                } else if (tx.type === 'expense') {
+                    totalExpense += Math.abs(tx.amount);
+                } else if (tx.type === 'transfer') {
+                    totalIncome += tx.amount;
+                }
+            });
+
+            const transactionsToDisplay = allDailyTransactions.filter(tx => !tx.relatedToTxId);
+
+            let filteredTransactions = transactionsToDisplay;
+            if (filterType) {
+                filteredTransactions = transactionsToDisplay.filter(tx => {
+                    switch (filterType) {
+                        case 'income': return tx.type === 'income' || tx.type === 'repayment';
+                        case 'expense': return tx.type === 'expense';
+                        case 'transfer': return tx.type === 'transfer';
+                        default: return true;
+                    }
+                });
+            }
+
+            filteredTransactions.sort((a,b) => parseInt(b.id) - parseInt(a.id));
+            
+            const allAccounts = this.data.accounts;
+
+            if (filteredTransactions.length === 0) {
+                container.innerHTML = '<p class="no-data">本日无符合条件的交易记录</p>';
+            } else {
+                filteredTransactions.forEach(tx => {
+                    const item = document.createElement('div');
+                    item.className = 'daily-event-item';
+                    let html = '', amountHtml = '', iconHtml = '';
+
+                    const fromAccount = tx.fromAccountId ? allAccounts.find(a => a.id === tx.fromAccountId) : null;
+                    const toAccount = tx.toAccountId ? allAccounts.find(a => a.id === tx.toAccountId) : null;
+                    const account = tx.accountId ? allAccounts.find(a => a.id === tx.accountId) : null;
+
+                    switch (tx.type) {
+                        case 'transfer':
+                            item.style.borderLeftColor = '#2575fc';
+                            iconHtml = `<i class="fas fa-exchange-alt" style="color: #2575fc; margin-right: 8px;"></i>`;
+                            amountHtml = `<strong>${this.formatNumber(tx.amount)}</strong>`;
+                            
+                            let sublineHtml = '';
+                            if(tx.relatedFeeTxId){
+                                const feeTx = allDailyTransactions.find(f => f.id === tx.relatedFeeTxId);
+                                if(feeTx) {
+                                    const fee = Math.abs(feeTx.amount);
+                                    const netReceived = this.roundToTwo(tx.amount - fee);
+                                    sublineHtml = `
+                                        <div class="inquiry-details-subline"><i class="fas fa-receipt"></i>手续费: ${this.formatNumber(fee)} (从到账金额中扣除)</div>
+                                        <div class="inquiry-details-subline"><i class="fas fa-money-check-alt"></i>实际到账: ${this.formatNumber(netReceived)}</div>
+                                    `;
+                                    totalIncome -= fee; 
+                                    totalExpense += fee;
+                                }
+                            }
+                            
+                            html = `
+                                <div>
+                                    <div class="daily-event-header">
+                                        <div>${iconHtml}${this.getAccountNameWithTag(fromAccount)} → ${this.getAccountNameWithTag(toAccount)}</div>
+                                        <div>${amountHtml}</div>
+                                    </div>
+                                    ${sublineHtml}
+                                    <div class="inquiry-details-subline" style="margin-top:5px;"><i class="fas fa-comment-dots"></i>备注: ${tx.description || '无'}</div>
+                                </div>`;
+                            break;
+
+                        case 'expense':
+                            item.style.borderLeftColor = '#e53e3e';
+                            iconHtml = `<i class="fas fa-arrow-down" style="color: #e53e3e; margin-right: 8px;"></i>`;
+                            
+                            let totalExpenseAmount = Math.abs(tx.amount);
+                            let expenseSubline = '';
+                            if (tx.relatedFeeTxId) {
+                                const feeTx = allDailyTransactions.find(f => f.id === tx.relatedFeeTxId);
+                                if (feeTx) {
+                                    totalExpenseAmount += Math.abs(feeTx.amount);
+                                    expenseSubline = `<div class="inquiry-details-subline"><i class="fas fa-receipt"></i>含手续费: ${this.formatNumber(Math.abs(feeTx.amount))}</div>`;
+                                }
+                            }
+                            amountHtml = `<strong style="color: #e53e3e;">-${this.formatNumber(totalExpenseAmount)}</strong>`;
+                            
+                            html = `
+                                <div>
+                                    <div class="daily-event-header">
+                                        <div>${iconHtml}${this.getAccountNameWithTag(account)}</div>
+                                        <div>${amountHtml}</div>
+                                    </div>
+                                    ${expenseSubline}
+                                    <div class="inquiry-details-subline" style="margin-top:5px;"><i class="fas fa-tags"></i>类别: ${tx.category || '无'} | <i class="fas fa-comment-dots"></i>备注: ${tx.description || '无'}</div>
+                                </div>`;
+                            break;
+                            
+                        case 'income': case 'repayment':
+                            item.style.borderLeftColor = '#38a169';
+                            amountHtml = `<strong style="color: #38a169;">+${this.formatNumber(tx.amount)}</strong>`;
+                            iconHtml = `<i class="fas fa-arrow-up" style="color: #38a169; margin-right: 8px;"></i>`;
+                             html = `
+                                <div>
+                                    <div class="daily-event-header">
+                                        <div>${iconHtml}${this.getAccountNameWithTag(account)}</div>
+                                        <div>${amountHtml}</div>
+                                    </div>
+                                    <div class="inquiry-details-subline" style="margin-top:5px;"><i class="fas fa-comment-dots"></i>备注: ${tx.description || '无'}</div>
+                                </div>`;
+                            break;
+                    }
+                    const actionButtons = `<div class="daily-event-actions"><button class="btn btn-sm" data-id="${tx.id}" data-action="edit"><i class="fas fa-edit"></i> 修改</button><button class="btn btn-sm btn-danger" data-id="${tx.id}" data-action="delete"><i class="fas fa-trash"></i> 删除</button></div>`;
+                    item.innerHTML = html + actionButtons;
+                    container.appendChild(item);
+                });
+            }
+
+            document.getElementById('inquiry-total-income').textContent = this.formatNumber(totalIncome);
+            document.getElementById('inquiry-total-expense').textContent = this.formatNumber(totalExpense);
+        },
+
+        navigateInquiryMonth(direction) {
+            this.inquiryState.currentMonth += direction;
+            if (this.inquiryState.currentMonth < 0) {
+                this.inquiryState.currentMonth = 11;
+                this.inquiryState.currentYear--;
+            } else if (this.inquiryState.currentMonth > 11) {
+                this.inquiryState.currentMonth = 0;
+                this.inquiryState.currentYear++;
+            }
+            this.renderInquiryCalendar();
+        },
+
+        goToInquiryToday() {
+            const today = new Date();
+            this.inquiryState.currentYear = today.getFullYear();
+            this.inquiryState.currentMonth = today.getMonth();
+            this.renderInquiryCalendar();
+        },
+
+        handleInquiryActions(e) {
+            const target = e.target.closest('button[data-action]');
+            if (!target) return;
+            const { id, action } = target.dataset;
+            if (action === 'edit') {
+                this.openTransactionModal(id);
+            } else if (action === 'delete') {
+                this.deleteTransaction(id);
+            }
+        },
+
+        setupCreditCardSystem() {
+            this.updateCalendar();
+            this.updateSummary();
+        },
+
+        updateCalendar() {
+            const year = this.creditCardState.currentYear;
+            const month = this.creditCardState.currentMonth;
+            const currentMonthEl = document.getElementById('current-month');
+            if (currentMonthEl) {
+                currentMonthEl.textContent = `${year}年${month + 1}月`;
+            }
+            this.renderCalendar(year, month);
+        },
+
+        renderCalendar(year, month) {
+            const calendarDays = document.getElementById('calendar-days');
+            if (!calendarDays) return;
+            calendarDays.innerHTML = '';
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const today = new Date();
+            const daysInPrevMonth = new Date(year, month, 0).getDate();
+            const firstDayOfWeek = firstDay.getDay();
+            for (let i = 0; i < 42; i++) {
+                const dayElement = document.createElement('div');
+                dayElement.classList.add('calendar-day');
+                let currentDate;
+                if (i < firstDayOfWeek) {
+                    const day = daysInPrevMonth - firstDayOfWeek + i + 1;
+                    currentDate = new Date(year, month - 1, day);
+                    dayElement.textContent = day;
+                    dayElement.classList.add('other-month');
+                } else if (i - firstDayOfWeek + 1 <= lastDay.getDate()) {
+                    const day = i - firstDayOfWeek + 1;
+                    currentDate = new Date(year, month, day);
+                    dayElement.textContent = day;
+                    if (this._isSameDay(today, currentDate)) {
+                        dayElement.classList.add('today');
+                    }
+                    const events = this.checkEventsForDate(currentDate);
+                    if (Object.values(events).some(v => v)) dayElement.classList.add('event-day');
+                    if (events.bill) dayElement.innerHTML += '<div class="event-dot bill-dot" title="账单日"><i class="fas fa-file-invoice-dollar"></i></div>';
+                    if (events.due) dayElement.innerHTML += '<div class="event-dot due-dot" title="还款日"><i class="fas fa-money-bill-wave"></i></div>';
+                    dayElement.addEventListener('click', () => {
+                        document.querySelectorAll('#calendar-days .calendar-day').forEach(d => d.classList.remove('selected'));
+                        dayElement.classList.add('selected');
+                        this.showDailyEvents(currentDate);
+                    });
+                } else {
+                    const day = i - firstDayOfWeek - lastDay.getDate() + 1;
+                    currentDate = new Date(year, month + 1, day);
+                    dayElement.textContent = day;
+                    dayElement.classList.add('other-month');
+                }
+                calendarDays.appendChild(dayElement);
+            }
+            if (today.getFullYear() === year && today.getMonth() === month) {
+                const todayEl = Array.from(calendarDays.children).find(d => !d.classList.contains('other-month') && d.textContent == today.getDate());
+                if (todayEl) {
+                    todayEl.click();
+                } else if (calendarDays.children.length > 0) {
+                     const firstDayOfMonthEl = Array.from(calendarDays.children).find(d => !d.classList.contains('other-month'));
+                     firstDayOfMonthEl?.click();
+                }
+            } else if (calendarDays.children.length > 0) {
+                 const firstDayOfMonthEl = Array.from(calendarDays.children).find(d => !d.classList.contains('other-month'));
+                 firstDayOfMonthEl?.click();
+            }
+        },
+
+        _isSameDay(date1, date2) {
+            if (!date1 || !date2) return false;
+            return date1.getFullYear() === date2.getFullYear() &&
+                   date1.getMonth() === date2.getMonth() &&
+                   date1.getDate() === date2.getDate();
+        },
+
+        getCardCycleDates(card, referenceDate) {
+            const ref = new Date(referenceDate);
+            ref.setHours(0, 0, 0, 0);
+            const billDay = card.billDay;
+            let currentBillDate = new Date(ref.getFullYear(), ref.getMonth(), billDay);
+            if (ref.getDate() < billDay) {
+                currentBillDate.setMonth(currentBillDate.getMonth() - 1);
+            }
+            let currentDueDate;
+            if (card.dueType === 'fixed') {
+                const dueDay = card.dueDay;
+                currentDueDate = new Date(currentBillDate.getFullYear(), currentBillDate.getMonth(), dueDay);
+                if (currentDueDate <= currentBillDate) {
+                    currentDueDate.setMonth(currentDueDate.getMonth() + 1);
+                }
+            } else { // after-bill
+                currentDueDate = new Date(currentBillDate.getTime());
+                currentDueDate.setDate(currentDueDate.getDate() + (card.afterBillDays || 20));
+            }
+            const nextBillDate = new Date(currentBillDate.getFullYear(), currentBillDate.getMonth() + 1, billDay);
+            let nextDueDate;
+             if (card.dueType === 'fixed') {
+                const dueDay = card.dueDay;
+                nextDueDate = new Date(nextBillDate.getFullYear(), nextBillDate.getMonth(), dueDay);
+                if (nextDueDate <= nextBillDate) {
+                    nextDueDate.setMonth(nextDueDate.getMonth() + 1);
+                }
+            } else { // after-bill
+                nextDueDate = new Date(nextBillDate.getTime());
+                nextDueDate.setDate(nextDueDate.getDate() + (card.afterBillDays || 20));
+            }
+            return { currentBillDate, currentDueDate, nextBillDate, nextDueDate };
+        },
+
+        checkEventsForDate(date) {
+            const events = { bill: false, due: false };
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            this.getActiveAccounts().filter(a => a.type === 'creditcard').forEach(card => {
+                const unbilledAmount = this.calculateUnbilledAmount(card);
+                const cycle = this.getCardCycleDates(card, today);
+                if (card.billed > 0) {
+                    if (this._isSameDay(date, cycle.currentBillDate)) events.bill = true;
+                    if (this._isSameDay(date, cycle.currentDueDate)) events.due = true;
+                }
+                if (unbilledAmount > 0) {
+                    if (this._isSameDay(date, cycle.nextBillDate)) events.bill = true;
+                    if (this._isSameDay(date, cycle.nextDueDate)) events.due = true;
+                }
+                if (card.billed <= 0 && unbilledAmount <= 0) {
+                    if (this._isSameDay(date, cycle.nextBillDate)) events.bill = true;
+                }
+            });
+            return events;
+        },
+
+        showDailyEvents(date) {
+            const formattedDate = `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+            const selectedDateEl = document.getElementById('selected-date');
+            if (selectedDateEl) selectedDateEl.textContent = `${formattedDate} 事件备忘`;
+            const eventsContainer = document.getElementById('daily-events');
+            if (!eventsContainer) return;
+            eventsContainer.innerHTML = '';
+            let totalBilledToday = 0;
+            let totalDueToday = 0;
+            const dayEvents = [];
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const clickedDate = new Date(date);
+            clickedDate.setHours(0, 0, 0, 0);
+            this.getActiveAccounts().filter(a => a.type === 'creditcard').forEach(card => {
+                const unbilledAmount = this.calculateUnbilledAmount(card);
+                const cycle = this.getCardCycleDates(card, today);
+                if (card.billed > 0) {
+                    if (this._isSameDay(clickedDate, cycle.currentBillDate)) { dayEvents.push({ type: 'bill', name: `${card.name} 账单日`, description: `已出账单金额: <span class="card-billed">${this.formatNumber(card.billed)}</span>` }); }
+                    if (this._isSameDay(clickedDate, cycle.currentDueDate)) { dayEvents.push({ type: 'due', name: `${card.name} 还款日`, description: `应还金额: <span class="card-billed">${this.formatNumber(card.billed)}</span>` }); totalDueToday += card.billed || 0; }
+                } 
+                if (unbilledAmount > 0) {
+                    if (this._isSameDay(clickedDate, cycle.nextBillDate)) { dayEvents.push({ type: 'bill', name: `${card.name} 账单日`, description: `预估账单金额: <span class="estimated-bill">${this.formatNumber(unbilledAmount)}</span>` }); totalBilledToday += unbilledAmount; }
+                    if (this._isSameDay(clickedDate, cycle.nextDueDate)) { dayEvents.push({ type: 'estimated-due', name: `${card.name} 还款日`, description: `预估应还金额: <span class="estimated-bill">${this.formatNumber(unbilledAmount)}</span>` }); }
+                } 
+                if (card.billed <= 0 && unbilledAmount <= 0) { if (this._isSameDay(clickedDate, cycle.nextBillDate)) { dayEvents.push({ type: 'bill', name: `${card.name} 账单日`, description: `本期无消费` }); } }
+                if (this._isSameDay(clickedDate, today) && card.billed > 0) {
+                    if (cycle.currentDueDate < today) {
+                        const daysOverdue = Math.floor((today.getTime() - cycle.currentDueDate.getTime()) / (1000 * 60 * 60 * 24));
+                        dayEvents.push({ type: 'overdue', name: `<i class="fas fa-exclamation-triangle"></i> ${card.name} 已逾期`, description: `已过还款日 ${daysOverdue} 天，账单余 <span class="card-billed">${this.formatNumber(card.billed)}</span> 未还` });
+                        if (!this._isSameDay(clickedDate, cycle.currentDueDate)) { totalDueToday += card.billed || 0; }
+                    }
+                }
+            });
+
+            if (dayEvents.length === 0) { eventsContainer.innerHTML = '<p class="no-data">本日无账单或还款事件</p>'; } 
+            else {
+                dayEvents.sort((a, b) => { const order = {'overdue': 1, 'due': 2, 'bill': 3, 'estimated-due': 4}; return (order[a.type] || 99) - (order[b.type] || 99); });
+                dayEvents.forEach(event => {
+                    const eventItem = document.createElement('div');
+                    eventItem.className = `daily-event-item ${event.type === 'overdue' ? 'overdue' : ''}`;
+                    eventItem.innerHTML = `<div class="daily-event-header"><div>${event.name}</div></div><div>${event.description}</div>`;
+                    eventsContainer.appendChild(eventItem);
+                });
+            }
+            const todayTotalBilledEl = document.getElementById('today-total-billed');
+            if (todayTotalBilledEl) todayTotalBilledEl.textContent = this.formatNumber(totalBilledToday);
+            const todayTotalDueEl = document.getElementById('today-total-due');
+            if (todayTotalDueEl) todayTotalDueEl.textContent = this.formatNumber(totalDueToday);
+        },
+
+        navigateMonth(direction) {
+            this.creditCardState.currentMonth += direction;
+            if (this.creditCardState.currentMonth < 0) {
+                this.creditCardState.currentMonth = 11;
+                this.creditCardState.currentYear--;
+            } else if (this.creditCardState.currentMonth > 11) {
+                this.creditCardState.currentMonth = 0;
+                this.creditCardState.currentYear++;
+            }
+            this.updateCalendar();
+        },
+
+        goToToday() {
+            const today = new Date();
+            this.creditCardState.currentYear = today.getFullYear();
+            this.creditCardState.currentMonth = today.getMonth();
+            this.updateCalendar();
+        },
+
+        updateSummary() {
+            const summaryContainer = document.getElementById('summary-container');
+            if(!summaryContainer) return;
+            let totalLimit = 0, totalAvailable = 0, totalBilled = 0, totalUnbilled = 0;
+            this.getActiveAccounts().filter(a => a.type === 'creditcard').forEach(c => {
+                totalLimit = this.roundToTwo(totalLimit + (c.limit || 0));
+                totalAvailable = this.roundToTwo(totalAvailable + (c.available || 0));
+                totalBilled = this.roundToTwo(totalBilled + (c.billed || 0));
+                totalUnbilled = this.roundToTwo(totalUnbilled + this.calculateUnbilledAmount(c));
+            });
+            summaryContainer.innerHTML = `
+                <div class="summary-item"><div class="summary-label">总固定额度</div><div class="summary-value">${this.formatNumber(totalLimit)}</div></div>
+                <div class="summary-item"><div class="summary-label">总可用额度</div><div class="summary-value">${this.formatNumber(totalAvailable)}</div></div>
+                <div class="summary-item"><div class="summary-label">总账单金额</div><div class="summary-value">${this.formatNumber(totalBilled)}</div></div>
+                <div class="summary-item"><div class="summary-label">预估下期总账单</div><div class="summary-value">${this.formatNumber(totalUnbilled)}</div></div>`;
+            this.renderBillsTable();
+        },
+
+        calculateUnbilledAmount(card) {
+            const temp = card.tempLimit && (!card.tempLimitExpiry || new Date(card.tempLimitExpiry) > new Date()) ? card.tempLimit : 0;
+            const totalLimit = this.roundToTwo((card.limit || 0) + temp);
+            const unbilled = this.roundToTwo(totalLimit - (card.available || 0) - (card.billed || 0));
+            return Math.max(0, unbilled);
+        },
+
+        renderBillsTable() {
+            const tableBody = document.getElementById('bills-table');
+            if(!tableBody) return;
+            let cards = [...this.getActiveAccounts().filter(a => a.type === 'creditcard')];
+            const { column, direction } = this.uiState.billsSort;
+            cards.sort((a, b) => {
+                let valA, valB;
+                if (column === 'gracePeriod') { valA = this.calculateGracePeriodForCard(a); valB = this.calculateGracePeriodForCard(b); } 
+                else if (column === 'nextPayment') { valA = this.calculateUnbilledAmount(a); valB = this.calculateUnbilledAmount(b); } 
+                else { valA = a[column]; valB = b[column]; }
+                if (typeof valA === 'string') { return direction === 'asc' ? valA.localeCompare(valB, 'zh-CN') : valB.localeCompare(valA, 'zh-CN'); } 
+                else { return direction === 'asc' ? (valA || 0) - (valB || 0) : (valB || 0) - (valA || 0); }
+            });
+            tableBody.innerHTML = '';
+            cards.forEach(card => {
+                const unbilled = this.calculateUnbilledAmount(card);
+                const gracePeriod = this.calculateGracePeriodForCard(card);
+                let dueDayDisplay = '-';
+                if (card.dueType === 'fixed') { dueDayDisplay = card.dueDay; }
+                else if (card.dueType === 'after-bill') { dueDayDisplay = `账单后${card.afterBillDays}天`; }
+                const row = document.createElement('tr');
+                row.innerHTML = `<td class="sticky-cell">${card.name}</td>
+                                     <td class="number-cell">${this.formatNumber(card.limit || 0)}</td>
+                                     <td class="number-cell">${card.tempLimit ? this.formatNumber(card.tempLimit) : '-'}</td>
+                                     <td class="number-cell card-available">${this.formatNumber(card.available || 0)}</td>
+                                     <td class="number-cell">${gracePeriod}天</td>
+                                     <td class="number-cell card-billed">${this.formatNumber(card.billed || 0)}</td>
+                                     <td class="number-cell estimated-bill">${this.formatNumber(unbilled)}</td>
+                                     <td class="date-cell number-cell">${card.billDay || 0}</td>
+                                     <td class="date-cell number-cell">${dueDayDisplay}</td>`;
+                tableBody.appendChild(row);
+            });
+            this.updateSortIndicators(document.querySelector('#summary-subtab .table-fixed-header'), this.uiState.billsSort);
+        },
+
+        calculateGracePeriodForCard(card) {
+            const today = new Date();
+            const cycle = this.getCardCycleDates(card, today);
+            const nextDueDate = cycle.nextDueDate;
+            const timeDiff = nextDueDate.getTime() - today.getTime();
+            return Math.max(0, Math.ceil(timeDiff / (1000 * 60 * 60 * 24)));
+        },
+
+        showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            if(!toast) return;
+            toast.innerHTML = `<i class="fas ${isError ? 'fa-exclamation-circle' : 'fa-check-circle'}"></i> ${message}`;
+            toast.className = `toast show ${isError ? 'error' : ''}`;
+            toast.style.background = isError ? '#f44336' : '#4caf50';
+            setTimeout(() => { toast.classList.remove('show'); }, 3000);
+        },
+
+        renderUI() {
+            this.renderAccountFields();
+            this.renderAccountsTable();
+            this.renderInquiryCalendar();
+            this.renderComparisonMetrics();
+            this.renderAnalysisCalendar();
+            this.renderSnapshotCalendar();
+            this.updateFinancialAnalysis();
+            this.updateSummary();
+        },
+
+        resetTransactionModal() {
+            document.getElementById('modal-title').textContent = '新增交易';
+            ['add-expense-btn', 'add-income-btn', 'add-transfer-btn'].forEach(id => {
+                const btn = document.getElementById(id);
+                delete btn.dataset.editingId;
+            });
+            document.getElementById('add-expense-btn').textContent = '保存支出';
+            document.getElementById('add-income-btn').textContent = '保存收入';
+            document.getElementById('add-transfer-btn').textContent = '保存转账';
+            ['expense-amount', 'expense-category', 'expense-notes', 'income-amount', 'income-notes', 'transfer-amount', 'transfer-notes', 'expense-fee-fixed-amount', 'transfer-fee-fixed-amount'].forEach(id => document.getElementById(id).value = '');
+            ['expense-fee-rate', 'transfer-fee-rate'].forEach(id => document.getElementById(id).value = '0');
+             document.querySelectorAll('.fee-type-option[data-fee-type="rate"]').forEach(el => this.switchFeeType({currentTarget: el}));
+        },
+
+        editTransaction(id) {
+            let tx = this.getActiveTransactions().find(t => t.id === id);
+            if (!tx) return;
+
+            if (tx.relatedToTxId) {
+                tx = this.getActiveTransactions().find(t => t.id === tx.relatedToTxId) || tx;
+            }
+            
+            const feeTx = tx.relatedFeeTxId ? this.getActiveTransactions().find(f => f.id === tx.relatedFeeTxId) : null;
+
+            switch (tx.type) {
+                case 'expense':
+                    this.switchModalTab('expense');
+                    document.getElementById('expense-account').value = tx.accountId;
+                    document.getElementById('expense-amount').value = Math.abs(tx.amount);
+                    document.getElementById('expense-date').value = tx.date;
+                    document.getElementById('expense-category').value = tx.category || '';
+                    document.getElementById('expense-notes').value = tx.description || '';
+                    if (feeTx) {
+                         document.querySelector('.fee-type-option[data-target="expense"][data-fee-type="fixed"]').click();
+                         document.getElementById('expense-fee-fixed-amount').value = Math.abs(feeTx.amount);
+                    }
+                    this.handleAccountChange('expense');
+                    document.getElementById('add-expense-btn').textContent = '更新支出';
+                    document.getElementById('add-expense-btn').dataset.editingId = tx.id;
+                    break;
+                case 'income': case 'repayment':
+                    this.switchModalTab('income');
+                    document.getElementById('income-account').value = tx.accountId;
+                    document.getElementById('income-amount').value = tx.amount;
+                    document.getElementById('income-date').value = tx.date;
+                    document.getElementById('income-notes').value = tx.description || '';
+                    document.getElementById('add-income-btn').textContent = '更新收入';
+                    document.getElementById('add-income-btn').dataset.editingId = tx.id;
+                    break;
+                case 'transfer':
+                    this.switchModalTab('transfer');
+                    document.getElementById('transfer-from-account').value = tx.fromAccountId;
+                    this.updateTransferToAccountOptions();
+                    document.getElementById('transfer-to-account').value = tx.toAccountId;
+                    document.getElementById('transfer-amount').value = tx.amount;
+                    document.getElementById('transfer-date').value = tx.date;
+                    document.getElementById('transfer-notes').value = tx.description || '';
+                    if (feeTx) {
+                         document.querySelector('.fee-type-option[data-target="transfer"][data-fee-type="fixed"]').click();
+                         document.getElementById('transfer-fee-fixed-amount').value = Math.abs(feeTx.amount);
+                    }
+                    this.handleAccountChange('transfer');
+                    document.getElementById('add-transfer-btn').textContent = '更新转账';
+                    document.getElementById('add-transfer-btn').dataset.editingId = tx.id;
+                    break;
+            }
+        },
+
+        populateExpenseCategoriesDatalist() {
+            const datalist = document.getElementById('expense-categories-list');
+            if (!datalist) return;
+            const categories = new Set(this.getActiveTransactions()
+                .filter(tx => tx.type === 'expense' && tx.category)
+                .map(tx => tx.category));
+            datalist.innerHTML = '';
+            categories.forEach(cat => {
+                datalist.innerHTML += `<option value="${cat}">`;
+            });
+        }
+    };
+
+    FinanceApp.init();
+</script>
+
+</body>
+</html>
